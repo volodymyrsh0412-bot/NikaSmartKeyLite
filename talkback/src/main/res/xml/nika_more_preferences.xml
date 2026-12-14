@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <com.google.android.accessibility.talkback.preference.base.NikaHoldTimePreference
+        android:key="nika_holdfocus_minutes"
+        android:title="@string/nika_hold_time_title" />
+
+
+
+
+
+
+
+
+
+    <com.google.android.accessibility.talkback.preference.base.NikaTouchSignalPreference
+        android:key="nika_touchlock_signal"
+        android:title="@string/nika_touchlock_signal_title" />
+    <com.google.android.accessibility.talkback.preference.base.NikaTouchModePreference
+        android:key="nika_touchlock_mode"
+        android:title="@string/nika_touchlock_mode_title" />
+    <com.google.android.accessibility.talkback.preference.base.NikaEditModePreference
+        android:key="nika_sk_edit_mode"
+        android:title="@string/nika_editmode_title" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.ClockSettingsFragment"
+        android:key="pref_nika_clock"
+        android:summary="@string/nika_clock_summary"
+        android:title="@string/nika_clock_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.TranslatorSettingsFragment"
+        android:key="pref_nika_translator"
+        android:summary="@string/nika_tr_summary"
+        android:title="@string/nika_tr_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.KeepAliveFragment"
+        android:key="pref_nika_keepalive"
+        android:summary="@string/nika_ka_menu_summary"
+        android:title="@string/nika_ka_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.VoiceCommandsFragment"
+        android:key="pref_nika_voicecmds"
+        android:summary="@string/nika_vc_menu_summary"
+        android:title="@string/nika_vc_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.NikaSideVoiceFragment"
+        android:key="pref_nika_side_voice"
+        android:summary="@string/nika_sv_summary"
+        android:title="@string/nika_sv_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.GeminiAppFragment"
+        android:key="pref_nika_gemini_app"
+        android:summary="@string/nika_gv_app_menu_summary"
+        android:title="@string/nika_gv_app_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.ReadNotifsFragment"
+        android:key="pref_nika_read_notifs"
+        android:summary="@string/nika_nr_menu_summary"
+        android:title="@string/nika_nr_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.DictWordsFragment"
+        android:key="pref_nika_dict_words"
+        android:summary="@string/nika_dw_menu_summary"
+        android:title="@string/nika_dw_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.DiagnosticsFragment"
+        android:key="pref_nika_diag"
+        android:summary="@string/nika_diag_summary"
+        android:title="@string/nika_diag_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.SmartVoiceFragment"
+        android:key="pref_nika_smart_voice"
+        android:summary="@string/nika_smv_menu_summary"
+        android:title="@string/nika_smv_title" />
+</PreferenceScreen>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nika_act_call">Адказаць або завяршыць выклік</string>
+    <string name="nika_call_category">Званкі</string>
+    <string name="nika_act_call_decline">Адхіліць выклік</string>
+    <string name="nika_act_call_quick">Хуткія адказы на выклік</string>
+</resources>
