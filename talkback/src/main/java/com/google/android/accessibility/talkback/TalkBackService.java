@@ -1465,6 +1465,10 @@ public class TalkBackService extends AccessibilityServiceCompat
       // ignore these KeyEvents since they're unused in TalkBack.
       return false;
     }
+    // Nika phone: digits, star and pound are ordinary keys during a call and in the number field of the phone.
+    if (com.google.android.accessibility.talkback.nikaphone.NikaPhone.passKey(keyEvent)) {
+      return false;
+    }
     if (isServiceActive()) {
       if (nikaKeyActions == null) {
         nikaKeyActions =
