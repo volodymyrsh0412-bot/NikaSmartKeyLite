@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       # The full history gives the build number (the commit count) and the release notes.
       - uses: actions/checkout@v7
@@ -422,33 +424,14 @@ jobs:
           mv build/outputs/apk/phone/debug/backtalk-phone-debug.apk build/outputs/apk/nogms/backtalk-nogms-debug.apk
           cp "$RUNNER_TEMP/backtalk-phone-debug.apk" build/outputs/apk/phone/debug/
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: apks
-          path: build/outputs/apk/**/*.apk
-          if-no-files-found: error
-
-  # Replaces the rolling "dev" pre-release that the in-app updater checks. The first line of the
-  # notes is "build: <commit count>", and each later line is "- <short hash> <subject>", newest
-  # first. The "latest" pre-release stays frozen on the last build with the old app ID,
-  # com.android.talkback, which moves people on older builds to this one with their settings.
-  publish:
-    needs: build
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && vars.PUBLISH_UPDATES != 'false'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: apks
-          path: apks
+      # Lite: the APKs are published from this job, without the artifacts storage (it can be full).
+      - name: Collect the APKs
+        run: |
+          mkdir -p apks
+          cp -r build/outputs/apk/* apks/
 
       - name: Publish development build
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && vars.PUBLISH_UPDATES != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -466,7 +449,8 @@ jobs:
           # The phone build is backtalk.apk, which the updater on phones looks for, the watch build
           # is backtalk-wear.apk, which the updater on watches looks for, and the phone build
           # without Play services is backtalk-nogms.apk, which its own updater looks for.
-          for build in phone:nika.apk wear:nika-wear.apk nogms:nika-nogms.apk; do
+          # Lite: no watch build, only the phone and the phone without Play services.
+          for build in phone:nika.apk nogms:nika-nogms.apk; do
             apk=$(find apks -name "backtalk-${build%%:*}-debug.apk" | head -n 1)
             if [ -z "$apk" ]; then
               echo "The ${build%%:*} APK was not found." >&2
@@ -482,13 +466,14 @@ jobs:
             # which notifies everyone watching the repository.
             git tag -f "$tag" "$GITHUB_SHA"
             git push -f origin "refs/tags/$tag"
-            gh release upload "$tag" nika.apk nika-wear.apk nika-nogms.apk backtalk.apk backtalk-wear.apk backtalk-nogms.apk --clobber
+            gh release upload "$tag" nika.apk nika-nogms.apk backtalk.apk backtalk-nogms.apk --clobber
             gh release edit "$tag" --title "$title" --notes-file release-notes.md --prerelease
           else
-            gh release create "$tag" nika.apk nika-wear.apk nika-nogms.apk backtalk.apk backtalk-wear.apk backtalk-nogms.apk --prerelease --target "$GITHUB_SHA" --title "$title" --notes-file release-notes.md
+            gh release create "$tag" nika.apk nika-nogms.apk backtalk.apk backtalk-nogms.apk --prerelease --target "$GITHUB_SHA" --title "$title" --notes-file release-notes.md
           fi
 
       - name: Publish the build to the public releases repository
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && vars.PUBLISH_UPDATES != 'false'
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
@@ -497,7 +482,7 @@ jobs:
           repo="${GITHUB_REPOSITORY}-releases"
           count=$(head -n 1 release-notes.md | sed 's/build: //')
           title="Development build $count (${GITHUB_SHA:0:7})"
-          files="nika.apk nika-wear.apk nika-nogms.apk backtalk.apk backtalk-wear.apk backtalk-nogms.apk"
+          files="nika.apk nika-nogms.apk backtalk.apk backtalk-nogms.apk"
           if gh release view dev --repo "$repo" > /dev/null 2>&1; then
             gh release upload dev $files --repo "$repo" --clobber
             gh release edit dev --repo "$repo" --title "$title" --notes-file release-notes.md --prerelease
