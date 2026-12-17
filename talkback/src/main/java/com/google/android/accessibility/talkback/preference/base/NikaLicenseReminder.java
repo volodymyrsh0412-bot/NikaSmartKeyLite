@@ -31,8 +31,6 @@ public final class NikaLicenseReminder {
                     if (NikaLicense.warnDue(service)) {
                         say(service, NikaLicense.spokenWarning(service), SpeechController.QUEUE_MODE_QUEUE);
                     }
-                    // Version 109: a key asked over the internet comes by itself.
-                    NikaOnlineKey.tick(service, text -> say(service, text, SpeechController.QUEUE_MODE_QUEUE));
                     if (NikaLicense.reminderDue(service)) {
                         say(service, NikaLicense.spokenReminder(service), SpeechController.QUEUE_MODE_QUEUE);
                         NikaLicense.notifyExpired(service, NikaLicenseActivity.class);

@@ -1,9 +1,6 @@
 package com.google.android.accessibility.talkback.preference.base;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.os.Handler;
-import android.os.Looper;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -23,16 +20,6 @@ import android.widget.Toast;
 public class NikaLicenseActivity extends Activity {
     private TextView status;
     private EditText field;
-    private EditText nameField;
-    private EditText phoneField;
-    private final Handler poll = new Handler(Looper.getMainLooper());
-    private final Runnable pollRun = new Runnable() {
-        @Override
-        public void run() {
-            NikaOnlineKey.check(NikaLicenseActivity.this, false, NikaLicenseActivity.this::onlineResult);
-            poll.postDelayed(this, 15000L);
-        }
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,33 +38,6 @@ public class NikaLicenseActivity extends Activity {
         code.setTextIsSelectable(true);
         code.setPadding(0, 24, 0, 12);
         root.addView(code);
-
-        // Version 109: the key over the internet, for phones without Telegram.
-        TextView head = new TextView(this);
-        head.setText(NikaLicense.t(this, "olk_head"));
-        head.setTextSize(18);
-        head.setPadding(0, 12, 0, 6);
-        root.addView(head);
-        nameField = new EditText(this);
-        nameField.setHint(NikaLicense.t(this, "olk_name"));
-        nameField.setContentDescription(NikaLicense.t(this, "olk_name"));
-        nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        nameField.setText(NikaOnlineKey.savedName(this));
-        root.addView(nameField);
-        phoneField = new EditText(this);
-        phoneField.setHint(NikaLicense.t(this, "olk_phone"));
-        phoneField.setContentDescription(NikaLicense.t(this, "olk_phone"));
-        phoneField.setInputType(InputType.TYPE_CLASS_PHONE);
-        phoneField.setText(NikaOnlineKey.savedPhone(this));
-        root.addView(phoneField);
-        button(root, NikaLicense.t(this, "olk_ask"), v -> askOnline());
-        button(root, NikaLicense.t(this, "olk_check"), v -> {
-            if (!NikaOnlineKey.pending(this)) {
-                toast(NikaLicense.summary(this));
-                return;
-            }
-            NikaOnlineKey.check(this, true, this::onlineResult);
-        });
 
         button(root, NikaLicense.t(this, "copy"), v -> {
             copy(NikaLicense.deviceCode(this));
@@ -131,42 +91,6 @@ public class NikaLicenseActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
         refresh();
-    }
-
-    private void askOnline() {
-        final String name = nameField.getText().toString().trim();
-        final String phone = phoneField.getText().toString().trim();
-        if (name.isEmpty() || phone.isEmpty()) {
-            toast(NikaLicense.t(this, "olk_need"));
-            (name.isEmpty() ? nameField : phoneField).requestFocus();
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(NikaLicense.t(this, "olk_term"))
-                .setItems(NikaOnlineKey.termNames(this), (d, which) ->
-                        NikaOnlineKey.request(this, name, phone, NikaOnlineKey.TERMS[which], this::onlineResult))
-                .show();
-    }
-
-    private void onlineResult(String text) {
-        if (text == null || isFinishing()) return;
-        toast(text);
-        refresh();
-        poll.removeCallbacks(pollRun);
-        if (NikaOnlineKey.pending(this)) poll.postDelayed(pollRun, 15000L);
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        poll.removeCallbacks(pollRun);
-        if (NikaOnlineKey.pending(this)) poll.postDelayed(pollRun, 2000L);
-    }
-
-    @Override
-    protected void onPause() {
-        poll.removeCallbacks(pollRun);
-        super.onPause();
     }
 
     private String appName() {
