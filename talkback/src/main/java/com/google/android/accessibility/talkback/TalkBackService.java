@@ -1472,7 +1472,7 @@ public class TalkBackService extends AccessibilityServiceCompat
       return false;
     }
     // Nika phone: digits, star and pound are ordinary keys during a call and in the number field of the phone.
-    if (com.google.android.accessibility.talkback.nikaphone.NikaPhone.passKey(keyEvent)) {
+    if (com.google.android.accessibility.talkback.nikaphone.NikaPhone.passKey(keyEvent) || com.google.android.accessibility.talkback.nikaphone.NikaExtPhone.passKey(this, keyEvent)) {
       return false;
     }
     if (isServiceActive()) {
