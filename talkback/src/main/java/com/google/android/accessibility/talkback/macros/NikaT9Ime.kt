@@ -71,12 +71,7 @@ class NikaT9Ime : InputMethodService() {
   private var starHeld = false
   private val poundSingle = Runnable { poundTime = 0L; deleteOne() }
   private val poundHold = Runnable { poundHeld = true; handler.removeCallbacks(poundSingle); poundTime = 0L; deleteAll() }
-  private val starHold = Runnable { starHeld = true }
-  // Version 16 (Lite) / 119: the new scheme of the keys.
-  private var phoneField = false
-  private var zeroTime = 0L
-  private var starTime = 0L
-  private var letterMode = 0
+  private val starHold = Runnable { starHeld = true; newLine() }
 
   override fun onEvaluateInputViewShown(): Boolean = false
 
@@ -84,7 +79,6 @@ class NikaT9Ime : InputMethodService() {
 
   override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
     super.onStartInput(attribute, restarting)
-    phoneField = false
     typing = attribute != null && (attribute.inputType and android.text.InputType.TYPE_MASK_CLASS) != 0
     if (!restarting) {
       eaten.clear()
@@ -95,8 +89,6 @@ class NikaT9Ime : InputMethodService() {
     if (attribute != null) {
       val t = attribute.inputType
       val cls = t and android.text.InputType.TYPE_MASK_CLASS
-      // A field of a phone number or of a number: the digits, * and # type themselves.
-      phoneField = cls == android.text.InputType.TYPE_CLASS_PHONE || cls == android.text.InputType.TYPE_CLASS_NUMBER
       val v = t and android.text.InputType.TYPE_MASK_VARIATION
       secret =
         (cls == android.text.InputType.TYPE_CLASS_TEXT &&
@@ -139,7 +131,7 @@ class NikaT9Ime : InputMethodService() {
   private fun ensureMode() {
     val on = predictOn()
     if (mode < 0) mode = if (on) 3 else 0
-    if (!on && (mode == 3 || mode == 4)) mode -= 3
+    if (!on && mode >= 3) mode -= 3
   }
 
   private fun isDict(): Boolean = (mode == 3 || mode == 4) && !secret
@@ -169,19 +161,13 @@ class NikaT9Ime : InputMethodService() {
       }
       return super.onKeyDown(keyCode, event)
     }
-    if (phoneField && phoneKeyDown(keyCode, event)) return true
     ensureMode()
     val d = digitOf(keyCode)
     if (d >= 0) {
-      // Holding 1-9 types the digit (0, * and # are never held: the phones use their holds themselves).
-      if (d in 1..9 && event.repeatCount == 1 && mode != 2) {
-        holdDigit(d)
-        return true
-      }
       if (event.repeatCount == 0) {
         when {
-          d == 0 && mode != 2 -> zero()
           isDict() && d in 2..9 -> pressDict(d)
+          isDict() && d == 0 -> spaceDict()
           else -> press(d)
         }
       }
@@ -254,7 +240,7 @@ class NikaT9Ime : InputMethodService() {
         if (event.repeatCount == 0) {
           poundHeld = false
           handler.removeCallbacks(poundHold)
-          // Version 16 / 119: the hold of # is left to the phone (sound modes); nothing happens on it.
+          handler.postDelayed(poundHold, CLEAR_MS)
         }
         return true
       }
@@ -289,6 +275,7 @@ class NikaT9Ime : InputMethodService() {
       return true
     }
     if (keyCode == KeyEvent.KEYCODE_POUND) {
+      handler.removeCallbacks(poundHold)
       if (poundHeld) {
         poundHeld = false
         return true
@@ -298,7 +285,7 @@ class NikaT9Ime : InputMethodService() {
         // The second quick press: the size of the letters; the first press deletes nothing.
         handler.removeCallbacks(poundSingle)
         poundTime = 0L
-        cycleCase()
+        toggleShift()
       } else {
         poundTime = now
         handler.removeCallbacks(poundSingle)
@@ -311,14 +298,9 @@ class NikaT9Ime : InputMethodService() {
 
   private fun letters(d: Int): String {
     if (mode == 2) return d.toString()
-    if (mode == SYM) return SYMBOLS[d]
-    if (d == 0) return " "
-    if (d == 1) return ".,?!-'+1"
-    return when (mode) {
-      0, 3 -> UK[d - 2] + d
-      RU -> RUS[d - 2] + d
-      else -> EN[d - 2] + d
-    }
+    if (d == 0) return " 0"
+    if (d == 1) return ".,?!-+*#:;@1"
+    return if (mode == 0 || mode == 3) UK[d - 2] + d else EN[d - 2] + d
   }
 
   private fun press(d: Int) {
@@ -330,24 +312,22 @@ class NikaT9Ime : InputMethodService() {
       return
     }
     val chars = letters(d)
-    val count = if (mode == SYM) symbolCount(d) else chars.length
     val now = SystemClock.uptimeMillis()
     if (d == lastKey && composing && now - lastTime < 1000L) {
-      tap = (tap + 1) % count
+      tap = (tap + 1) % chars.length
     } else {
       finish()
       if ((d == 0 || d == 1) && (mode == 0 || mode == 1)) learnTyped()
-      if (mode == SYM) capNow = false
       tap = 0
       capNow = shift != 0
     }
     lastKey = d
     lastTime = now
-    var ch = if (mode == SYM) symbolAt(d, tap) else chars[tap].toString()
+    var ch = chars[tap].toString()
     if (capNow) ch = ch.uppercase()
     ic.setComposingText(ch, 1)
     composing = true
-    speak(if (ch == " ") getString(R.string.nika_t9_space) else symbolName(ch))
+    speak(if (ch == " ") getString(R.string.nika_t9_space) else ch)
     handler.removeCallbacks(commit)
     handler.postDelayed(commit, 1000L)
   }
@@ -464,15 +444,14 @@ class NikaT9Ime : InputMethodService() {
     finish()
     ensureMode()
     val on = predictOn()
-    if (mode == SYM) mode = letterMode
-    // Version 16 / 119: the star changes the languages and the digits: Ukrainian, Russian, English, digits.
-    val order = if (on) intArrayOf(3, 0, RU, 4, 1, 2) else intArrayOf(0, RU, 1, 2)
-    val i = order.indexOf(mode)
-    mode = order[(i + 1) % order.size]
-    letterMode = mode
-    val name =
-      if (mode == RU) word("ru")
-      else getString(when (mode) { 0, 3 -> R.string.nika_t9_m_uk; 1, 4 -> R.string.nika_t9_m_en; else -> R.string.nika_t9_m_dg })
+    if (on) {
+      val order = intArrayOf(3, 0, 4, 1, 2)
+      val i = order.indexOf(mode)
+      mode = order[(i + 1) % order.size]
+    } else {
+      mode = (mode + 1) % 3
+    }
+    val name = getString(when (mode) { 0, 3 -> R.string.nika_t9_m_uk; 1, 4 -> R.string.nika_t9_m_en; else -> R.string.nika_t9_m_dg })
     speak(
       when {
         mode == 3 || mode == 4 -> name + ", " + getString(R.string.nika_t9_dict)
@@ -572,158 +551,6 @@ class NikaT9Ime : InputMethodService() {
     if (shift == 1) shift = 0
     if (learnOk && NikaT9Dict.code(raw, lang())?.length == seq.length) NikaT9Dict.learn(this, lang(), raw, pprev)
     return w
-  }
-
-  /** Version 16 / 119: 0 once is a space, twice quickly a new line. */
-  private fun zero() {
-    val ic = currentInputConnection ?: return
-    val now = SystemClock.uptimeMillis()
-    if (zeroTime != 0L && now - zeroTime < 500L) {
-      zeroTime = 0L
-      val before = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty()
-      if (before == " ") ic.deleteSurroundingText(1, 0)
-      newLine()
-      return
-    }
-    zeroTime = now
-    if (isDict()) {
-      spaceDict()
-      return
-    }
-    finish()
-    if (mode == 0 || mode == 1) learnTyped()
-    ic.commitText(" ", 1)
-    speak(getString(R.string.nika_t9_space))
-  }
-
-  /** Holding 1-9: the letter typed by the first press becomes the digit. */
-  private fun holdDigit(d: Int) {
-    val ic = currentInputConnection ?: return
-    if (pactive) {
-      if (pseq.isNotEmpty()) pseq.setLength(pseq.length - 1)
-      if (pseq.isEmpty()) {
-        ic.setComposingText("", 1)
-        ic.finishComposingText()
-        pactive = false
-      } else {
-        refresh()
-        commitPredict()
-      }
-    } else if (composing) {
-      handler.removeCallbacks(commit)
-      ic.setComposingText("", 1)
-      composing = false
-      lastKey = -1
-    }
-    ic.commitText(d.toString(), 1)
-    speak(d.toString())
-  }
-
-  /** # twice: a capital letter, all capitals, small letters, the symbols, again a capital letter. */
-  private fun cycleCase() {
-    if (pactive) {
-      toggleShift()
-      return
-    }
-    finish()
-    if (mode == SYM) {
-      mode = letterMode
-      if (mode == 2) {
-        speak(getString(R.string.nika_t9_m_dg))
-      } else {
-        shift = 1
-        speak(getString(R.string.nika_t9_cap1))
-      }
-      return
-    }
-    if (shift == 0 && mode != 2) {
-      letterMode = mode
-      mode = SYM
-      speak(word("sym"))
-      return
-    }
-    if (mode == 2) {
-      letterMode = 2
-      mode = SYM
-      speak(word("sym"))
-      return
-    }
-    shift = (shift + 1) % 3
-    speak(getString(when (shift) { 1 -> R.string.nika_t9_cap1; 2 -> R.string.nika_t9_cap2; else -> R.string.nika_t9_cap0 }))
-  }
-
-  /** The field of a number: the digits, * (twice quickly: +) and # type themselves; Back deletes. */
-  private fun phoneKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-    val ic = currentInputConnection ?: return false
-    val d = digitOf(keyCode)
-    if (d >= 0) {
-      if (event.repeatCount == 0) {
-        finish()
-        ic.commitText(d.toString(), 1)
-        speak(d.toString())
-      }
-      eaten.add(keyCode)
-      return true
-    }
-    when (keyCode) {
-      KeyEvent.KEYCODE_STAR -> {
-        if (event.repeatCount == 0) {
-          val now = SystemClock.uptimeMillis()
-          val before = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty()
-          if (starTime != 0L && now - starTime < 600L && before == "*") {
-            starTime = 0L
-            ic.deleteSurroundingText(1, 0)
-            ic.commitText("+", 1)
-            speak(symbolName("+"))
-          } else {
-            starTime = now
-            ic.commitText("*", 1)
-            speak(symbolName("*"))
-          }
-        }
-        eaten.add(keyCode)
-        return true
-      }
-      KeyEvent.KEYCODE_POUND -> {
-        if (event.repeatCount == 0) {
-          ic.commitText("#", 1)
-          speak(symbolName("#"))
-        }
-        eaten.add(keyCode)
-        return true
-      }
-      KeyEvent.KEYCODE_BACK -> {
-        val before = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty()
-        val sel = ic.getSelectedText(0)
-        if (before.isEmpty() && sel.isNullOrEmpty()) return false
-        if (event.repeatCount == 0) deleteOne()
-        eaten.add(keyCode)
-        return true
-      }
-    }
-    return false
-  }
-
-  private fun symbolCount(d: Int): Int = SYMBOL_LISTS[d].size
-
-  private fun symbolAt(d: Int, i: Int): String = SYMBOL_LISTS[d][i % SYMBOL_LISTS[d].size]
-
-  private fun lng(): String {
-    val l = java.util.Locale.getDefault().language
-    return if (l == "uk" || l == "ru") l else "en"
-  }
-
-  private fun word(key: String): String =
-    when (key) {
-      "ru" -> "Русский"
-      "sym" -> when (lng()) { "uk" -> "Символи"; "ru" -> "Символы"; else -> "Symbols" }
-      else -> key
-    }
-
-  /** The name of a symbol for the speech (the voices often keep silent on the signs). */
-  private fun symbolName(ch: String): String {
-    val names = when (lng()) { "uk" -> NAMES_UK; "ru" -> NAMES_RU; else -> NAMES_EN }
-    return names[ch] ?: ch
   }
 
   private fun spaceDict() {
@@ -852,65 +679,6 @@ class NikaT9Ime : InputMethodService() {
     private const val DOUBLE_MS = 350L
 
     private val UK = listOf("абвгґ", "дежєз", "иіїйк", "лмно", "прст", "уфхц", "чшщю", "яь")
-    private val RUS = listOf("абвг", "деёжз", "ийкл", "мноп", "рсту", "фхцч", "шщъы", "ьэюя")
-    private const val RU = 5
-    private const val SYM = 6
-    private val SYMBOL_LISTS =
-      listOf(
-        listOf(" ", "\n"),
-        listOf(".", ",", "?", "!", "'", "\""),
-        listOf("+", "-", "=", "*", "/", "%"),
-        listOf("(", ")", "[", "]", "{", "}"),
-        listOf("@", "#", "&", "_", "№", "§"),
-        listOf(":", ";", "…", "°"),
-        listOf("<", ">", "^", "~", "|", "\\"),
-        listOf("₴", "€", "$", "£"),
-        listOf("«", "»", "„", "“"),
-        listOf(":)", ":(", ";)", ":D", "❤"),
-      )
-    private val SYMBOLS = SYMBOL_LISTS.map { it.joinToString("") }
-    private val NAMES_UK =
-      mapOf(
-        "." to "крапка", "," to "кома", "?" to "знак питання", "!" to "знак оклику", "-" to "дефіс",
-        "'" to "апостроф", "\"" to "лапки", "+" to "плюс", "=" to "дорівнює", "*" to "зірочка",
-        "/" to "скісна риска", "%" to "відсоток", "(" to "дужка відкривається", ")" to "дужка закривається",
-        "[" to "квадратна дужка відкривається", "]" to "квадратна дужка закривається",
-        "{" to "фігурна дужка відкривається", "}" to "фігурна дужка закривається", "@" to "собачка",
-        "#" to "решітка", "&" to "амперсанд", "_" to "підкреслення", "№" to "номер", "§" to "параграф",
-        ":" to "двокрапка", ";" to "крапка з комою", "…" to "три крапки", "°" to "градус", "<" to "менше",
-        ">" to "більше", "^" to "циркумфлекс", "~" to "тильда", "|" to "вертикальна риска",
-        "\\" to "зворотна скісна риска", "₴" to "гривня", "€" to "євро", "$" to "долар", "£" to "фунт",
-        "«" to "лапки відкриваються", "»" to "лапки закриваються", "„" to "нижні лапки", "“" to "верхні лапки",
-        ":)" to "усмішка", ":(" to "сум", ";)" to "підморгування", ":D" to "сміх", "❤" to "серце",
-        "\n" to "новий рядок",
-      )
-    private val NAMES_RU =
-      mapOf(
-        "." to "точка", "," to "запятая", "?" to "вопросительный знак", "!" to "восклицательный знак",
-        "-" to "дефис", "'" to "апостроф", "\"" to "кавычки", "+" to "плюс", "=" to "равно", "*" to "звёздочка",
-        "/" to "косая черта", "%" to "процент", "(" to "скобка открывается", ")" to "скобка закрывается",
-        "[" to "квадратная скобка открывается", "]" to "квадратная скобка закрывается",
-        "{" to "фигурная скобка открывается", "}" to "фигурная скобка закрывается", "@" to "собака",
-        "#" to "решётка", "&" to "амперсанд", "_" to "подчёркивание", "№" to "номер", "§" to "параграф",
-        ":" to "двоеточие", ";" to "точка с запятой", "…" to "многоточие", "°" to "градус", "<" to "меньше",
-        ">" to "больше", "^" to "циркумфлекс", "~" to "тильда", "|" to "вертикальная черта",
-        "\\" to "обратная косая черта", "₴" to "гривна", "€" to "евро", "$" to "доллар", "£" to "фунт",
-        "«" to "кавычки открываются", "»" to "кавычки закрываются", "„" to "нижние кавычки", "“" to "верхние кавычки",
-        ":)" to "улыбка", ":(" to "грусть", ";)" to "подмигивание", ":D" to "смех", "❤" to "сердце",
-        "\n" to "новая строка",
-      )
-    private val NAMES_EN =
-      mapOf(
-        "." to "dot", "," to "comma", "?" to "question mark", "!" to "exclamation mark", "-" to "dash",
-        "'" to "apostrophe", "\"" to "quote", "+" to "plus", "=" to "equals", "*" to "star", "/" to "slash",
-        "%" to "percent", "(" to "left paren", ")" to "right paren", "[" to "left bracket", "]" to "right bracket",
-        "{" to "left brace", "}" to "right brace", "@" to "at", "#" to "hash", "&" to "and", "_" to "underscore",
-        "№" to "number", "§" to "section", ":" to "colon", ";" to "semicolon", "…" to "ellipsis", "°" to "degree",
-        "<" to "less than", ">" to "greater than", "^" to "caret", "~" to "tilde", "|" to "bar",
-        "\\" to "backslash", "₴" to "hryvnia", "€" to "euro", "$" to "dollar", "£" to "pound",
-        "«" to "left quote", "»" to "right quote", "„" to "low quote", "“" to "high quote",
-        ":)" to "smile", ":(" to "sad", ";)" to "wink", ":D" to "laugh", "❤" to "heart", "\n" to "new line",
-      )
     private val EN = listOf("abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz")
   }
 }
