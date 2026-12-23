@@ -148,7 +148,9 @@ class NikaT9Ime : InputMethodService() {
   override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
     val ic = currentInputConnection ?: return super.onKeyDown(keyCode, event)
     NikaDiag.log("t9", "key down " + keyCode + " repeat " + event.repeatCount)
-    if (!com.google.android.accessibility.talkback.preference.base.NikaLicense.allowed(this)) {
+    // Lite 15: the field of the activation key (our own screen) always types, so the key can be entered after the trial.
+    val ownField = currentInputEditorInfo?.packageName == packageName
+    if (!ownField && !com.google.android.accessibility.talkback.preference.base.NikaLicense.allowed(this)) {
       // The trial is over: the keys of the arrows work as they did, but nothing is typed until the activation.
       val typing = digitOf(keyCode) >= 0 || keyCode == KeyEvent.KEYCODE_STAR || keyCode == KeyEvent.KEYCODE_POUND || keyCode == KeyEvent.KEYCODE_DEL
       if (typing) {
