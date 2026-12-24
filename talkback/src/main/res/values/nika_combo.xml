@@ -23,4 +23,54 @@
     <string name="nika_combo_d4_d5">Digit 4 + Digit 5</string>
     <string name="nika_combo_d5_d6">Digit 5 + Digit 6</string>
     <string name="nika_combo_d4_d6">Digit 4 + Digit 6</string>
+    <string name="nika_combo_u1">Your pair 1</string>
+    <string name="nika_combo_u2">Your pair 2</string>
+    <string name="nika_combo_u3">Your pair 3</string>
+    <string name="nika_combo_key_a">First key</string>
+    <string name="nika_combo_key_b">Second key</string>
+    <string name="nika_combo_user_note">You pick two keys and the action they run when pressed together. Not all phones can tell two keys pressed at once; if it does not work, try another two keys.</string>
+    <string-array name="nika_combo_keys_entries">
+        <item>Not chosen</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>0</item>
+        <item>Star (*)</item>
+        <item>Hash (#)</item>
+        <item>Arrow up</item>
+        <item>Arrow down</item>
+        <item>Arrow left</item>
+        <item>Arrow right</item>
+        <item>Call (green)</item>
+        <item>End call (red)</item>
+        <item>Menu</item>
+    </string-array>
+    <string-array name="nika_combo_keys_values">
+        <item>0</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>15</item>
+        <item>16</item>
+        <item>7</item>
+        <item>17</item>
+        <item>18</item>
+        <item>19</item>
+        <item>20</item>
+        <item>21</item>
+        <item>22</item>
+        <item>5</item>
+        <item>6</item>
+        <item>82</item>
+    </string-array>
 </resources>

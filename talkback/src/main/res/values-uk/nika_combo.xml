@@ -23,4 +23,54 @@
     <string name="nika_combo_d4_d5">Цифра 4 + Цифра 5</string>
     <string name="nika_combo_d5_d6">Цифра 5 + Цифра 6</string>
     <string name="nika_combo_d4_d6">Цифра 4 + Цифра 6</string>
+    <string name="nika_combo_u1">Своя пара 1</string>
+    <string name="nika_combo_u2">Своя пара 2</string>
+    <string name="nika_combo_u3">Своя пара 3</string>
+    <string name="nika_combo_key_a">Перша клавіша</string>
+    <string name="nika_combo_key_b">Друга клавіша</string>
+    <string name="nika_combo_user_note">Ви самі вибираєте дві клавіші і дію, яку вони роблять, коли натиснути їх разом. Не всі телефони розрізняють дві клавіші одночасно; якщо не працює — спробуйте інші дві.</string>
+    <string-array name="nika_combo_keys_entries">
+        <item>Не вибрано</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>0</item>
+        <item>Зірочка (*)</item>
+        <item>Решітка (#)</item>
+        <item>Стрілка вгору</item>
+        <item>Стрілка вниз</item>
+        <item>Стрілка вліво</item>
+        <item>Стрілка вправо</item>
+        <item>Виклик (зелена)</item>
+        <item>Відбій (червона)</item>
+        <item>Меню</item>
+    </string-array>
+    <string-array name="nika_combo_keys_values">
+        <item>0</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>15</item>
+        <item>16</item>
+        <item>7</item>
+        <item>17</item>
+        <item>18</item>
+        <item>19</item>
+        <item>20</item>
+        <item>21</item>
+        <item>22</item>
+        <item>5</item>
+        <item>6</item>
+        <item>82</item>
+    </string-array>
 </resources>
