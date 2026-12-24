@@ -1,6 +1,7 @@
 package com.google.android.accessibility.talkback.preference.base;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -48,6 +49,7 @@ public class NikaLicenseActivity extends Activity {
                     .putExtra(Intent.EXTRA_TEXT, String.format(NikaLicense.t(this, "share"), appName(), NikaLicense.deviceCode(this)));
             startActivity(Intent.createChooser(send, NikaLicense.t(this, "send")));
         });
+        button(root, "Попросити ключ через інтернет (без Телеграму)", v -> askOnline());
 
         field = new EditText(this);
         field.setHint(NikaLicense.t(this, "keyhint"));
@@ -91,6 +93,51 @@ public class NikaLicenseActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
         refresh();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (OnlineKey.pending(this)) OnlineKey.check(this, false, this::onlineDone);
+    }
+
+    private void onlineDone(String text) {
+        if (text == null || text.isEmpty()) return;
+        toast(text);
+        refresh();
+    }
+
+    private void askOnline() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final EditText name = new EditText(this);
+        name.setHint("Ваше ім'я");
+        name.setContentDescription("Ваше ім'я");
+        name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        name.setText(OnlineKey.savedName(this));
+        box.addView(name);
+        final EditText phone = new EditText(this);
+        phone.setHint("Ваш номер телефону");
+        phone.setContentDescription("Ваш номер телефону");
+        phone.setInputType(InputType.TYPE_CLASS_PHONE);
+        phone.setText(OnlineKey.savedPhone(this));
+        box.addView(phone);
+        new AlertDialog.Builder(this).setTitle("Ключ через інтернет").setView(box)
+                .setPositiveButton("Далі", (d, w) -> {
+                    final String n = name.getText().toString().trim();
+                    final String ph = phone.getText().toString().trim();
+                    if (n.isEmpty() || ph.isEmpty()) {
+                        toast("Спочатку впишіть ім'я і номер телефону.");
+                        return;
+                    }
+                    new AlertDialog.Builder(this).setTitle("На який строк?")
+                            .setItems(OnlineKey.termNames(), (d2, which) -> {
+                                toast("Надсилаю запит…");
+                                OnlineKey.request(this, n, ph, OnlineKey.TERMS[which], this::onlineDone);
+                            })
+                            .setNegativeButton("Скасувати", null).show();
+                })
+                .setNegativeButton("Скасувати", null).show();
     }
 
     private String appName() {

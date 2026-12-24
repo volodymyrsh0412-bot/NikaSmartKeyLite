@@ -35,6 +35,11 @@ public final class NikaLicenseReminder {
                         say(service, NikaLicense.spokenReminder(service), SpeechController.QUEUE_MODE_QUEUE);
                         NikaLicense.notifyExpired(service, NikaLicenseActivity.class);
                     }
+                    OnlineKey.tick(service, text -> {
+                        if (text != null && !text.isEmpty()) {
+                            say(service, text, SpeechController.QUEUE_MODE_QUEUE);
+                        }
+                    });
                 } catch (RuntimeException ignored) { }
                 HANDLER.postDelayed(this, 60000L);
             }
