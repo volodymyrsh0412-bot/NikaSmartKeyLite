@@ -41,6 +41,7 @@
     <ListPreference android:key="nika_ocr_engine" android:defaultValue="ai" android:title="@string/nika_ocr_engine_title" android:summary="%s" android:entries="@array/nika_ocr_engine2_entries" android:entryValues="@array/nika_ocr_engine_values" />
     <ListPreference android:key="nika_ocr_provider" android:defaultValue="auto" android:title="@string/nika_ocr_provider_title" android:summary="%s" android:entries="@array/nika_ocr_provider_entries" android:entryValues="@array/nika_ocr_provider_values" />
     <EditTextPreference android:key="nika_ocr_model" android:title="@string/nika_ocr_model_title" />
+    <Preference android:key="pref_nika_describe_how" android:title="@string/nika_dh_title" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory android:key="nika_tr_cat_links" android:title="@string/nika_tr_cat_links">
     <Preference android:key="nika_tr_link_claude" android:title="@string/nika_tr_link_claude">

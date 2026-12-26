@@ -47,6 +47,9 @@ object NikaFocusActions {
       Action(NikaDictation.VALUE, R.string.nika_act_dictate),
       Action(NikaReadNotifs.VALUE, R.string.nika_act_readnotifs),
       Action(NikaLinkActions.VALUE, R.string.nika_act_links),
+      Action(NikaOcr.PICTURE, R.string.nika_act_describe_item),
+      Action(NikaOcr.DESCRIBE, R.string.nika_act_describe_screen),
+      Action(NikaBeMyEyes.CALL, R.string.nika_act_bme_call),
       Action(NikaTapActions.SINGLE, R.string.nika_act_toggle_single_tap),
       Action(NikaTapActions.DIRECT, R.string.nika_act_toggle_direct_click),
       Action(NikaVoiceCmds.ACTION_LISTEN, R.string.nika_act_vc_listen),
@@ -67,6 +70,10 @@ object NikaFocusActions {
       Action(NikaValueActions.CURSOR_LEFT, R.string.nika_act_cursor_left),
     )
 
+  /** SmartKey 122: for the lists: Be My Eyes only on a phone that has it. */
+  @JvmStatic
+  fun shown(context: Context): List<Action> = ACTIONS.filter { it.value != NikaBeMyEyes.CALL || NikaDescribe.hasEyes(context) }
+
   private fun find(value: String?): Action? = ACTIONS.firstOrNull { it.value == value }
 
   @JvmStatic fun isAction(value: String?): Boolean = find(value) != null
@@ -83,6 +90,8 @@ object NikaFocusActions {
       NikaVoiceCmds.listen(service)
       return true
     }
+    if (NikaDescribe.isAction(value)) return NikaDescribe.perform(service, value)
+    if (NikaBeMyEyes.isAction(value)) return NikaBeMyEyes.perform(service, value)
     if (NikaLinkActions.isAction(value)) return NikaLinkActions.perform(service)
     if (NikaReadNotifs.isAction(value)) return NikaReadNotifs.perform(service)
     if (NikaDictation.isAction(value)) return NikaDictation.perform(service)

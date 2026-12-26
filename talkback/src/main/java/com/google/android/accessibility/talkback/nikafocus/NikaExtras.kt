@@ -178,6 +178,9 @@ object NikaExtras {
     say(service, service.getString(R.string.nika_clip_item, index + 1, list.size, list[index].take(300)))
   }
 
+  /** SmartKey 122: also from the list "Paste from the history". */
+  internal fun clearClips(service: TalkBackService) = clipClear(service)
+
   private fun clipClear(service: TalkBackService) {
     saveHistory(service, emptyList())
     clipIndex = -1

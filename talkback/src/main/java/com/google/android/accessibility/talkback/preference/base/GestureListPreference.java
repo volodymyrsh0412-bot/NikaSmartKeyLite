@@ -114,7 +114,11 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
 
   /** Returns all supported actions. */
   public ActionItem[] getActionItems() {
-    return items.toArray(new ActionItem[items.size()]);
+    // SmartKey 122: the older descriptions are offered only where one of them is chosen already.
+    String nikaNow = getCurrentValue();
+    return items.stream()
+        .filter(i -> !com.google.android.accessibility.talkback.nikafocus.NikaDescribe.isOld(i.value) || TextUtils.equals(i.value, nikaNow))
+        .toArray(ActionItem[]::new);
   }
 
   /** The setter of the preference value. */
@@ -385,7 +389,7 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     ImmutableList.Builder<ActionItem> builder =
         createActionListBuilder(R.string.nika_extra_category, 0, 0);
     Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.Action action : com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.ACTIONS) {
+    for (com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.Action action : com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.shown(getContext())) {
       if (!com.google.android.accessibility.talkback.nikafocus.NikaExtraActions.isExtra(action.getValue())) {
         continue;
       }
@@ -400,7 +404,7 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     ImmutableList.Builder<ActionItem> builder =
         createActionListBuilder(R.string.nika_focus_category, 0, 0);
     Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.Action action : com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.ACTIONS) {
+    for (com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.Action action : com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.shown(getContext())) {
       if (com.google.android.accessibility.talkback.nikafocus.NikaExtraActions.isExtra(action.getValue())) {
         continue;
       }

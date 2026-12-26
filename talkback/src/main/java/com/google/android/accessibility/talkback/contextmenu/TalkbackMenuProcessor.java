@@ -182,12 +182,29 @@ public class TalkbackMenuProcessor {
         menu,
         R.id.nika_link_item,
         ORDER_SCRIPT_COMMANDS,
-        service.getString(R.string.nika_act_ocr_picture),
-        node -> com.google.android.accessibility.talkback.nikafocus.NikaOcr.perform(service, "nika_ocr_picture"));
-    for (com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.Group nikaGroup :
-        com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.groups(service, currentNode == null ? null : currentNode.unwrap())) {
+        service.getString(R.string.nika_act_describe_item),
+        node -> com.google.android.accessibility.talkback.nikafocus.NikaDescribe.perform(service, "nika_ocr_picture"));
+    // SmartKey 122: these two are shown only when the person adds them in "The order of the menu items".
+    addAfterMenuCloses(
+        menu,
+        R.id.nika_describe_screen,
+        ORDER_SCRIPT_COMMANDS,
+        service.getString(R.string.nika_act_describe_screen),
+        node -> com.google.android.accessibility.talkback.nikafocus.NikaDescribe.perform(service, "nika_describe_screen"));
+    if (com.google.android.accessibility.talkback.nikafocus.NikaDescribe.hasEyes(service)) {
+      addAfterMenuCloses(
+          menu,
+          R.id.nika_bme_call,
+          ORDER_SCRIPT_COMMANDS,
+          service.getString(R.string.nika_act_bme_call),
+          node -> com.google.android.accessibility.talkback.nikafocus.NikaBeMyEyes.perform(service, "nika_bme_call"));
+    }
+    // One item for links, numbers and cards, with a place of its own in the menu.
+    com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.Group nikaGroup =
+        com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.oneGroup(service, currentNode == null ? null : currentNode.unwrap());
+    if (nikaGroup != null) {
       ListSubMenu nikaSub =
-          menu.addSubMenu(/* groupId= */ 0, R.id.nika_link_item, ORDER_SCRIPT_COMMANDS, nikaGroup.getTitle());
+          menu.addSubMenu(/* groupId= */ 0, R.id.nika_links_item, ORDER_SCRIPT_COMMANDS, nikaGroup.getTitle());
       for (com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.Entry nikaEntry : nikaGroup.getEntries()) {
         ContextMenuItem nikaItem =
             ContextMenu.createMenuItem(service, R.id.nika_link_item, Menu.NONE, Menu.NONE, nikaEntry.getTitle());

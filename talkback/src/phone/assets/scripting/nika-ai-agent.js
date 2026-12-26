@@ -169,7 +169,7 @@ export const manifest = {
       "key": "openaiModel",
       "type": "text",
       "title": "Модель: GPT",
-      "default": "gpt-5-mini",
+      "default": "gpt-6-luna",
       "summary": "Назви моделей змінюються, за потреби впишіть актуальну"
     },
     {
@@ -279,7 +279,7 @@ const PROVIDER_NAMES = {
   mistral: 'Mistral', groq: 'Groq', openrouter: 'OpenRouter', custom: 'свій сервіс', vivo: 'Vivo', local: 'модель на телефоні',
 };
 const DEFAULT_MODELS = {
-  claude: 'claude-sonnet-5-5', gemini: 'gemini-3.8-flash', openai: 'gpt-5-mini', grok: 'grok-4',
+  claude: 'claude-sonnet-5-5', gemini: 'gemini-3.8-flash', openai: 'gpt-6-luna', grok: 'grok-4',
   deepseek: 'deepseek-chat', mistral: 'mistral-large-latest', groq: 'llama-3.3-70b-versatile',
   openrouter: 'openrouter/auto', vivo: 'BlueLM-Vision-Aid',
 };

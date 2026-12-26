@@ -73,7 +73,7 @@ object NikaSmartVoice {
     mapOf(
       "gemini" to "gemini-3.8-flash",
       "claude" to "claude-sonnet-5-5",
-      "openai" to "gpt-5-mini",
+      "openai" to NikaModels.OPENAI,
       "grok" to "grok-4",
       "mistral" to "mistral-small-latest",
       "openrouter" to "google/gemini-2.5-flash",
@@ -412,7 +412,7 @@ object NikaSmartVoice {
           } catch (e: Exception) {
             ""
           }.ifEmpty { raw.take(200) }
-        throw IllegalStateException(name + " " + code + ": " + why.take(300))
+        throw NikaHttpException(code, name + " " + code + ": " + why.take(300))
       }
       return JSONObject(raw)
     } finally {
@@ -437,11 +437,11 @@ object NikaSmartVoice {
   }
 
   /** Version 143: the request itself, with the final text of the question. */
-  private fun sendPrompt(service: Context, provider: String, key: String, ask: String): String {
-    val own = cleanModel(str(service, PREF_MODEL, ""))
-    val model =
-      own.ifEmpty { if (provider == "gemini") cleanModel(pref(service, "nika_tr_gemini_model")) else "" }
-        .ifEmpty { MODELS[provider].orEmpty() }
+  /** SmartKey 122: a busy service is asked again, then the next models of Gemini. */
+  private fun sendPrompt(service: Context, provider: String, key: String, ask: String): String =
+    NikaRetry.run("smartvoice", modelOf(service, provider), provider == "gemini") { sendTo(it, provider, key, ask) }
+
+  private fun sendTo(model: String, provider: String, key: String, ask: String): String {
     val out = StringBuilder()
     when (provider) {
       "gemini" -> {
@@ -627,6 +627,7 @@ object NikaSmartVoice {
     val own = cleanModel(str(context, PREF_MODEL, ""))
     return own.ifEmpty { if (provider == "gemini") cleanModel(pref(context, "nika_tr_gemini_model")) else "" }
       .ifEmpty { MODELS[provider].orEmpty() }
+      .let { if (provider == "openai") NikaModels.alive(it) else it }
   }
 
   /**

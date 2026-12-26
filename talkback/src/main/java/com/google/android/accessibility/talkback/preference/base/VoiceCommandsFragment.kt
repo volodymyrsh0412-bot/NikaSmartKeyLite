@@ -435,7 +435,7 @@ class VoiceCommandsFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) 
         values.add(vals[i])
       }
     }
-    for (a in NikaFocusActions.ACTIONS) {
+    for (a in NikaFocusActions.shown(requireContext())) {
       names.add(getString(a.labelRes))
       values.add(a.value)
     }

@@ -16,7 +16,6 @@
 
 package com.google.android.accessibility.talkback.nikafocus
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -25,9 +24,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
-import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.annotation.RequiresApi
 import androidx.preference.PreferenceManager
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
@@ -37,6 +34,7 @@ import com.google.android.accessibility.utils.Performance
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.output.FeedbackItem
 import com.google.android.accessibility.utils.output.SpeechController
+import com.google.android.accessibility.utils.screencapture.NikaShot
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -54,6 +52,8 @@ object NikaOcr {
   const val FOCUS = "nika_ocr_focus"
   /** From the menu: the focused element, always with the AI, the text is read and the picture is described. */
   const val PICTURE = "nika_ocr_picture"
+  /** SmartKey 122: the whole screen, always with the AI: what is on it, and its text. */
+  const val DESCRIBE = "nika_describe_screen"
   const val PREF_PROVIDER = "nika_ocr_provider"
   const val PREF_MODEL = "nika_ocr_model"
   const val PREF_ENGINE = "nika_ocr_engine"
@@ -66,7 +66,7 @@ object NikaOcr {
 
   private class Failure(message: String) : Exception(message)
 
-  @JvmStatic fun isAction(value: String?): Boolean = value == SCREEN || value == FOCUS || value == PICTURE
+  @JvmStatic fun isAction(value: String?): Boolean = value == SCREEN || value == FOCUS || value == PICTURE || value == DESCRIBE
 
   @JvmStatic
   fun perform(service: TalkBackService, value: String): Boolean {
@@ -77,6 +77,7 @@ object NikaOcr {
       return true
     }
     var crop: Rect? = null
+    var window = -1
     if (value == FOCUS || value == PICTURE) {
       val node = service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)
       if (node == null) {
@@ -86,41 +87,20 @@ object NikaOcr {
       val r = Rect()
       node.getBoundsInScreen(r)
       crop = r
+      window = node.windowId
     }
     NikaDiag.log("ocr", "action=" + value + ", the element: " + (if (crop == null) "the whole screen" else crop.toShortString()))
     busy = true
     say(service, service.getString(R.string.nika_ocr_working))
-    shoot(service, crop, value == PICTURE)
+    shoot(service, crop, window, value == PICTURE || value == DESCRIBE)
     return true
   }
 
-  @RequiresApi(Build.VERSION_CODES.R)
-  private fun shoot(service: TalkBackService, crop: Rect?, forceAi: Boolean) {
-    try {
-      service.takeScreenshot(
-        Display.DEFAULT_DISPLAY,
-        worker,
-        object : AccessibilityService.TakeScreenshotCallback {
-          override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-            try {
-              val hw = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
-              val soft = hw?.copy(Bitmap.Config.ARGB_8888, false)
-              result.hardwareBuffer.close()
-              if (soft == null) throw Failure(service.getString(R.string.nika_ocr_fail))
-              work(service, soft, crop, forceAi)
-            } catch (e: Exception) {
-              finish(service, null, e)
-            }
-          }
-
-          override fun onFailure(errorCode: Int) {
-            NikaDiag.log("ocr", "screenshot error $errorCode")
-            finish(service, null, Failure(service.getString(R.string.nika_ocr_fail)))
-          }
-        },
-      )
-    } catch (e: RuntimeException) {
-      finish(service, null, e)
+  /** SmartKey 122: the picture is taken also under the hidden screen; when there is none, the reason is said. */
+  private fun shoot(service: TalkBackService, crop: Rect?, window: Int, forceAi: Boolean) {
+    NikaShot.take(service, window, worker) { picture, state ->
+      if (picture != null) work(service, picture, crop, forceAi)
+      else finish(service, null, Failure(service.getString(if (state == NikaShot.FAILED) R.string.nika_ocr_fail else NikaBeMyEyes.noPicture(state))))
     }
   }
 
@@ -143,10 +123,48 @@ object NikaOcr {
       // The recognition of Vivo reads Cyrillic as strange Latin letters: for such languages Tesseract is used.
       val vivoLatin = !forceAi && engine != "offline" && wantsCyrillic(service) && chooseProvider(service) == "vivo"
       if (vivoLatin) NikaDiag.log("ocr", "Vivo reads only Latin letters: Tesseract is used")
-      val text = if ((engine == "offline" || vivoLatin) && !forceAi) offline(service, bmp) else online(service, bmp, forceAi)
+      val text = if ((engine == "offline" || vivoLatin) && !forceAi) offline(service, bmp) else onlineOrOffline(service, bmp, forceAi, crop == null)
       finish(service, text, null)
     } catch (e: Exception) {
       finish(service, null, e)
+    }
+  }
+
+  /** Nika 841: when the service does not answer, at least the text is read by the phone itself. */
+  private fun onlineOrOffline(service: TalkBackService, bmp: Bitmap, forceAi: Boolean, whole: Boolean): String {
+    try {
+      return online(service, bmp, forceAi, whole)
+    } catch (e: Exception) {
+      val why = reason(service, e)
+      NikaDiag.log("ocr", "the service did not help: $e")
+      // Without a key, or with a wrong one, the person must hear about it.
+      if (e is Failure || (e is NikaHttpException && !NikaRetry.busy(e.code) && e.code != 429)) throw e
+      val text =
+        try {
+          offline(service, bmp).trim()
+        } catch (second: Exception) {
+          NikaDiag.log("ocr", "nor did the phone: $second")
+          ""
+        }
+      if (text.isEmpty()) throw e
+      return service.getString(R.string.nika_rt_without_ai, why.trimEnd('.') + ".", text)
+    }
+  }
+
+  private fun reason(service: TalkBackService, e: Exception): String {
+    val name = chooseProvider(service).replaceFirstChar { it.uppercase() }.let { if (it == "Openai") "GPT" else it }
+    return when {
+      e is Failure -> e.message ?: service.getString(R.string.nika_ocr_fail)
+      e is NikaHttpException && NikaRetry.busy(e.code) -> service.getString(R.string.nika_rt_busy, name)
+      e is NikaHttpException && e.code == 429 -> service.getString(R.string.nika_rt_limit, name)
+      e is NikaHttpException && (e.code == 401 || e.code == 403) -> service.getString(R.string.nika_rt_key, name)
+      e is NikaHttpException -> e.message ?: service.getString(R.string.nika_ocr_fail)
+      e is java.net.UnknownHostException || e is java.net.ConnectException || e is java.net.NoRouteToHostException ->
+        service.getString(R.string.nika_rt_offline)
+      e is java.net.SocketTimeoutException -> service.getString(R.string.nika_rt_slow)
+      e is java.io.IOException -> service.getString(R.string.nika_rt_broken)
+      e is org.json.JSONException -> service.getString(R.string.nika_rt_empty)
+      else -> service.getString(R.string.nika_ocr_fail)
     }
   }
 
@@ -170,8 +188,7 @@ object NikaOcr {
     main.post {
       if (error != null) {
         NikaDiag.log("ocr", "failed: $error")
-        val m = if (error is Failure) error.message else null
-        say(service, m ?: service.getString(R.string.nika_ocr_fail))
+        say(service, reason(service, error))
       } else {
         val clean = text.orEmpty().replace(Regex("\\n{3,}"), "\n\n").trim()
         say(service, if (clean.isEmpty()) service.getString(R.string.nika_ocr_nothing) else clean)
@@ -327,7 +344,7 @@ object NikaOcr {
     mapOf(
       "gemini" to "gemini-3.8-flash",
       "claude" to "claude-sonnet-5-5",
-      "openai" to "gpt-5-mini",
+      "openai" to NikaModels.OPENAI,
       "grok" to "grok-4",
       "mistral" to "mistral-small-latest",
       "openrouter" to "google/gemini-2.5-flash",
@@ -370,7 +387,7 @@ object NikaOcr {
       val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
       if (code !in 200..299) {
         NikaDiag.log("ocr", name + " " + code + ": " + raw.take(300))
-        throw Failure(service.getString(R.string.nika_ocr_http, name, code))
+        throw NikaHttpException(code, service.getString(R.string.nika_ocr_http, name, code))
       }
       return JSONObject(raw)
     } finally {
@@ -378,12 +395,12 @@ object NikaOcr {
     }
   }
 
-  private fun online(service: TalkBackService, source: Bitmap, forceAi: Boolean): String {
+  private fun online(service: TalkBackService, source: Bitmap, forceAi: Boolean, whole: Boolean): String {
     val provider = chooseProvider(service)
     if (provider.isEmpty()) throw Failure(service.getString(R.string.nika_ocr_no_key2))
     val key = keyOf(service, provider)
     if (key.isEmpty()) throw Failure(service.getString(R.string.nika_ocr_no_key2))
-    val model = cleanModel(pref(service, PREF_MODEL).ifEmpty { if (provider == "gemini") pref(service, "nika_tr_gemini_model") else "" }).ifEmpty { MODELS[provider].orEmpty() }
+    val chosen = cleanModel(pref(service, PREF_MODEL).ifEmpty { if (provider == "gemini") pref(service, "nika_tr_gemini_model") else "" }).ifEmpty { MODELS[provider].orEmpty() }.let { if (provider == "openai") NikaModels.alive(it) else it }
     var bmp = source
     val longest = maxOf(bmp.width, bmp.height)
     if (longest > 1800) {
@@ -393,11 +410,39 @@ object NikaOcr {
     val jpeg = ByteArrayOutputStream()
     bmp.compress(Bitmap.CompressFormat.JPEG, 85, jpeg)
     val data = Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP)
-    val prompt =
+    val read =
       "First read all the text that is visible in this image, in the reading order, exactly as it is written, " +
         "without translating it. Then, if there is a picture, a photo, an icon or a chart, describe it in one or two " +
         "short sentences. Do not add any comments. Answer in the language with the code " +
         service.resources.configuration.locales.get(0).language + " (the text itself stays as it is written)."
+    // SmartKey 122: "Describe the screen": a short picture of the screen, not only its letters.
+    val prompt =
+      if (!forceAi || !whole) read
+      else
+        "This is the screen of a phone; the person who asks is blind. Say in a few short sentences what app and what screen " +
+          "it is, what is most important on it now, and what the photos and pictures on it show. Then give the main text " +
+          "of the screen as it is written, without the time, the battery and the buttons of the bars. Do not add any comments. " +
+          "Answer in the language with the code " + service.resources.configuration.locales.get(0).language +
+          " (the text itself stays as it is written)."
+    return NikaRetry.run(
+      "ocr",
+      chosen,
+      provider == "gemini",
+      waiting = { main.post { say(service, service.getString(R.string.nika_rt_waiting)) } },
+    ) {
+      request(service, provider, key, it, data, prompt, forceAi)
+    }
+  }
+
+  private fun request(
+    service: TalkBackService,
+    provider: String,
+    key: String,
+    model: String,
+    data: String,
+    prompt: String,
+    forceAi: Boolean,
+  ): String {
     val out = StringBuilder()
     when (provider) {
       "vivo" -> {

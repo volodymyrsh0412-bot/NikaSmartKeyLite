@@ -2286,7 +2286,7 @@ public class FailoverTextToSpeech {
     final int generation = ++tempTtsGeneration;
     tempTtsEngine = engine;
     tempTts =
-        new TextToSpeech(context, status -> mHandler.onTtsInitialized(status, generation), engine);
+        com.google.android.accessibility.utils.NikaTtsGuard.create(context, status -> mHandler.onTtsInitialized(status, generation), engine);
   }
 
   /**
@@ -2656,7 +2656,7 @@ public class FailoverTextToSpeech {
     nikaExtraEngine = engine;
     try {
       TextToSpeech created =
-          new TextToSpeech(
+          com.google.android.accessibility.utils.NikaTtsGuard.create(
               context,
               status -> {
                 nikaExtraReady = status == TextToSpeech.SUCCESS;
