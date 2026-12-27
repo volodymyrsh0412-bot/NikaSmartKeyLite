@@ -59,6 +59,11 @@
       android:key="nika_quiet_seconds"
       android:persistent="true"
       android:title="@string/nika_quiet_title" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="true"
+      android:key="nika_autolabel_extra"
+      android:summary="@string/nika_autolabel_extra_summary"
+      android:title="@string/nika_autolabel_extra_title" />
   <ListPreference
       android:defaultValue="off"
       android:entries="@array/nika_vr_only_entries"

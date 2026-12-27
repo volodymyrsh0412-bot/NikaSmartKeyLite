@@ -144,6 +144,22 @@ object NikaExtras {
   /** Version 144: the history of the clipboard, the newest first (for the smart editing). */
   @JvmStatic fun clipHistory(context: Context): List<String> = history(context)
 
+  /** Nika 845: also from the list "Paste from the history". */
+  internal fun clearClips(service: TalkBackService) = clipClear(service)
+
+  /**
+   * Version 170: what Nika itself copied (the last or the saved spoken phrase) goes to the history at once,
+   * because from Android 10 the watcher of the clipboard cannot read it in the background.
+   */
+  @JvmStatic fun rememberCopied(context: Context, text: CharSequence?) {
+    try {
+      remember(context, text)
+      NikaDiag.log("clip", "Nika copied a phrase, length=" + (text?.length ?: -1))
+    } catch (e: RuntimeException) {
+      NikaDiag.log("clip", "the copied phrase is not in the history: " + e)
+    }
+  }
+
   private fun saveHistory(context: Context, list: List<String>) {
     val array = JSONArray()
     for (item in list.take(30)) array.put(item)
@@ -160,10 +176,72 @@ object NikaExtras {
     clipIndex = -1
   }
 
+  // Version 167: Android 10+ does not tell a background app what is copied in other apps. When the phone says
+  // "Text copied", Nika takes the selected text of the field (or the last selection it saw) into the history.
+  private var lastSel: String? = null
+  private var lastSelAt = 0L
+  private val COPIED = Regex("скопійовано|скопировано|скапіравана|copied|skopiowano", RegexOption.IGNORE_CASE)
+
+  @JvmStatic
+  fun onCopyEvent(service: TalkBackService, event: AccessibilityEvent?) {
+    if (event == null) return
+    try {
+      when (event.eventType) {
+        AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+          if (event.isPassword) return
+          val text = event.text?.joinToString("") ?: return
+          val a = event.fromIndex
+          val b = event.toIndex
+          if (a in 0 until b && b <= text.length) {
+            lastSel = text.substring(a, b)
+            lastSelAt = SystemClock.uptimeMillis()
+          }
+        }
+        AccessibilityEvent.TYPE_ANNOUNCEMENT, AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED -> {
+          val said = event.text?.joinToString(" ") ?: return
+          if (said.length > 60 || !COPIED.containsMatchIn(said)) return
+          val now = SystemClock.uptimeMillis()
+          if (now < selfSetUntil + 1500L) return // Nika copied it herself: it is in the history already
+          var got: CharSequence? = null
+          try {
+            val cm = service.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            got = cm?.primaryClip?.getItemAt(0)?.coerceToText(service)
+          } catch (e: RuntimeException) {
+            // Android does not let read it
+          }
+          if (got.isNullOrBlank()) {
+            val input = service.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            if (input != null && !input.isPassword) got = selectedPart(input)
+          }
+          if (got.isNullOrBlank() && now - lastSelAt < 60_000L) got = lastSel
+          if (got.isNullOrBlank()) {
+            NikaDiag.log("clip", "the phone said copied, but the text was not found")
+            return
+          }
+          remember(service, got)
+          NikaDiag.log("clip", "the phone said copied: into the history, length=" + got.length)
+        }
+      }
+    } catch (e: RuntimeException) {
+      // never break the screen reader
+    }
+  }
+
   private fun setClip(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     selfSetUntil = SystemClock.uptimeMillis() + 1500L
     cm.setPrimaryClip(ClipData.newPlainText("nika", text))
+  }
+
+  /** Nika 847: a password goes only to the clipboard: not to the history of Nika, and the phone does not show it. */
+  internal fun copySecret(context: Context, text: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    selfSetUntil = SystemClock.uptimeMillis() + 1500L
+    val clip = ClipData.newPlainText("nika", text)
+    val extras = android.os.PersistableBundle()
+    extras.putBoolean("android.content.extra.IS_SENSITIVE", true)
+    clip.description.extras = extras
+    cm.setPrimaryClip(clip)
   }
 
   private fun clipStep(service: TalkBackService, direction: Int) {
@@ -177,9 +255,6 @@ object NikaExtras {
     setClip(service, list[index])
     say(service, service.getString(R.string.nika_clip_item, index + 1, list.size, list[index].take(300)))
   }
-
-  /** SmartKey 122: also from the list "Paste from the history". */
-  internal fun clearClips(service: TalkBackService) = clipClear(service)
 
   private fun clipClear(service: TalkBackService) {
     saveHistory(service, emptyList())

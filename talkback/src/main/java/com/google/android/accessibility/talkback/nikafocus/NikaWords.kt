@@ -63,7 +63,7 @@ object NikaWords {
       else -> emptyList()
     }
 
-  /** SmartKey 122: with [phrase] it is a part of the text, so it is the last phrase that can be copied, repeated or translated. */
+  /** Nika 845: with [phrase] it is a part of the text, so it is the last phrase that can be copied, repeated or translated. */
   private fun say(service: TalkBackService, text: String, phrase: Boolean = false) {
     try {
       service.speechController.speak(

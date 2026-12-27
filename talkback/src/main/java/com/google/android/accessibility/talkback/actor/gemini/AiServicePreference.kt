@@ -16,6 +16,7 @@
 
 package com.google.android.accessibility.talkback.actor.gemini
 
+import android.content.Context
 import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -26,7 +27,7 @@ import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.widget.KeyboardSafeEditText
 
-/** The "Other AI service" preference in Automatic descriptions settings. */
+/** The "Other AI service" preference. Nika 847: it is a row of the screen "AI keys". */
 object AiServicePreference {
   const val PREF_KEY = "pref_ai_service"
 
@@ -34,25 +35,27 @@ object AiServicePreference {
   @JvmStatic
   fun setUp(fragment: PreferenceFragmentCompat) {
     val preference = fragment.findPreference<Preference>(PREF_KEY) ?: return
-    updateSummary(preference)
+    preference.summary = summary(preference.context)
     preference.setOnPreferenceClickListener {
-      showDialog(fragment, preference)
+      show(fragment.requireContext()) {
+        preference.summary = summary(preference.context)
+        GeminiApiKeyPreference.refresh(fragment)
+      }
       true
     }
   }
 
-  private fun updateSummary(preference: Preference) {
-    val prefs = SharedPreferencesUtils.getSharedPreferences(preference.context)
-    preference.summary =
-      if (AiService.isSetUp(prefs)) {
-        preference.context.getString(R.string.summary_pref_ai_service_set, AiService.model(prefs))
-      } else {
-        preference.context.getString(R.string.summary_pref_ai_service_not_set)
-      }
+  fun summary(context: Context): String {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    return if (AiService.isSetUp(prefs)) {
+      context.getString(R.string.summary_pref_ai_service_set, AiService.model(prefs))
+    } else {
+      context.getString(R.string.summary_pref_ai_service_not_set)
+    }
   }
 
-  private fun showDialog(fragment: PreferenceFragmentCompat, preference: Preference) {
-    val context = fragment.requireContext()
+  /** Asks for the address, the model and the key; [saved] is called after they are saved. */
+  fun show(context: Context, saved: () -> Unit) {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     fun field(hint: Int, value: String, inputType: Int) =
       KeyboardSafeEditText(context).apply {
@@ -102,8 +105,7 @@ object AiServicePreference {
           return@setPositiveButton
         }
         AiService.save(prefs, newAddress, model.text.toString(), apiKey.text.toString())
-        updateSummary(preference)
-        GeminiApiKeyPreference.refresh(fragment)
+        saved()
       }
       .setNegativeButton(android.R.string.cancel, null)
       .show()

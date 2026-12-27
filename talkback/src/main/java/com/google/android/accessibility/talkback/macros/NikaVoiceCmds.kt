@@ -26,6 +26,8 @@ import android.os.PowerManager
 import androidx.annotation.StringRes
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.ask.NikaAiKeys
+import com.google.android.accessibility.talkback.nikafocus.NikaHttpException
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer.SpeechRecognizerRequester
 import com.google.android.accessibility.utils.NikaBeep
@@ -118,6 +120,7 @@ object NikaVoiceCmds {
         "ru" -> "ru-RU"
         "be" -> "be-BY"
         "pl" -> "pl-PL"
+        "en" -> "en-US"
         else -> l
       }
     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
@@ -130,16 +133,8 @@ object NikaVoiceCmds {
 
   fun keyPref(engine: String): String = "nika_vc_key_$engine"
 
-  fun key(context: Context, engine: String): String {
-    val p = prefs(context)
-    val own = (p.getString(keyPref(engine), "") ?: "").filter { it in '!'..'~' }
-    if (own.isNotEmpty() || engine != NikaVoiceEngines.GEMINI) return own
-    return (p.getString("pref_gemini_api_key", "") ?: "").filter { it in '!'..'~' }
-  }
-
-  fun setKey(context: Context, engine: String, value: String) {
-    prefs(context).edit().putString(keyPref(engine), value.filter { it in '!'..'~' }).apply()
-  }
+  /** Nika 843: the keys are in one place, "AI keys". */
+  fun key(context: Context, engine: String): String = NikaAiKeys.pick(context, engine, NikaAiKeys.COMMANDS)
 
   // ---------------------------------------------------------------- commands
 
@@ -247,7 +242,7 @@ object NikaVoiceCmds {
     return sb.toString()
   }
 
-  private fun scoreFor(said: String, phrase: String): Double {
+  internal fun scoreFor(said: String, phrase: String): Double {
     // The longer phrase that is really said wins, so "Открой" does not hide "Открой Телеграм".
     if (said == phrase) return 2.0 + phrase.length / 1000.0
     if (" $said ".contains(" $phrase ")) return 1.5 + phrase.length / 1000.0
@@ -306,7 +301,7 @@ object NikaVoiceCmds {
 
   // ---------------------------------------------------------------- running
 
-  private fun say(service: TalkBackService, text: String) {
+  internal fun say(service: TalkBackService, text: String) {
     try {
       service.speechController.speak(
         text,
@@ -361,8 +356,13 @@ object NikaVoiceCmds {
 
   /** Handles the words that were said. Returns false if no command fits. */
   private fun handle(service: TalkBackService, said: String): Boolean {
-    val cmd = match(service, said)
+    if (NikaReadyCmds.on(service)) return NikaReadyCmds.handle(service, said)
+    val watch = com.google.android.accessibility.talkback.watch.NikaWatch
+    val found = match(service, said)
+    // "Call ..." goes to the contacts, unless the person has a command with these very words.
+    val cmd = if (found != null && watch.wantsCall(said) && found.phrases.none { watch.wantsCall(it) }) null else found
     if (cmd == null) {
+      if (watch.understand(service, said)) return true
       say(service, service.getString(R.string.nika_vc_unknown, said))
       return false
     }
@@ -374,6 +374,8 @@ object NikaVoiceCmds {
   @JvmStatic
   fun listen(service: TalkBackService) {
     if (com.google.android.accessibility.talkback.preference.base.NikaLicenseReminder.deny(service)) return // nika-lic
+    if (com.google.android.accessibility.talkback.watch.NikaWatch.lockedAloud(service)) return
+    if (com.google.android.accessibility.talkback.watch.NikaWatch.askMicrophone(service)) return
     handler.post {
       if (busy) return@post
       busy = true
@@ -382,6 +384,9 @@ object NikaVoiceCmds {
       val hello =
         when {
           mode == GREET_BEEP -> ""
+          // Nika 847: "Speak" or own words.
+          mode == GREET_SPEAK -> service.getString(R.string.nika_vc_greet_speak)
+          mode == GREET_OWN -> greetText(service)
           mode == GREET_NAME && name.isNotEmpty() -> service.getString(R.string.nika_vc_greet, name)
           else -> service.getString(R.string.nika_vc_greet_plain)
         }
@@ -389,9 +394,9 @@ object NikaVoiceCmds {
       handler.postDelayed(
         {
           try {
-            NikaBeep.play(service, NikaBeep.START)
+            NikaBeep.voice(service, NikaBeep.START, hello.isEmpty())
             recognize(service, 6) { ok, text ->
-              NikaBeep.play(service, NikaBeep.STOP)
+              NikaBeep.voice(service, NikaBeep.STOP)
               busy = false
               if (!ok) say(service, text) else if (text.isBlank()) say(service, service.getString(R.string.nika_vc_nothing)) else handle(service, text)
             }
@@ -411,13 +416,18 @@ object NikaVoiceCmds {
   const val GREET_NAME = "name"
   const val GREET_HELLO = "hello"
   const val GREET_BEEP = "beep"
+  const val GREET_SPEAK = "speak"
+  const val GREET_OWN = "own"
+  const val PREF_GREET_TEXT = "nika_vc_greet_text"
+
+  fun greetText(context: Context): String = (prefs(context).getString(PREF_GREET_TEXT, "") ?: "").trim()
 
   fun greetMode(context: Context): String = prefs(context).getString(PREF_GREET, GREET_NAME) ?: GREET_NAME
   const val POWER_OFF = "off"
   const val POWER_DOUBLE = "double"
   const val POWER_TRIPLE = "triple"
 
-  fun power(context: Context): String = POWER_OFF
+  fun power(context: Context): String = prefs(context).getString(PREF_POWER, POWER_OFF) ?: POWER_OFF
 
   fun userName(context: Context): String = (prefs(context).getString(PREF_NAME, "") ?: "").trim()
 
@@ -514,14 +524,14 @@ object NikaVoiceCmds {
       val at = if (ok && word.isNotEmpty()) heard.indexOf(word) else -1
       if (at >= 0) {
         val rest = heard.substring(at + word.length).trim()
-        NikaBeep.play(service, NikaBeep.START)
+        NikaBeep.voice(service, NikaBeep.START)
         if (rest.isNotEmpty()) {
           handle(service, rest)
           handler.postDelayed({ wakeCycle(service) }, 800)
         } else {
           busy = true
           listenQuiet(service, 6) { ok2, text2 ->
-            NikaBeep.play(service, NikaBeep.STOP)
+            NikaBeep.voice(service, NikaBeep.STOP)
             busy = false
             if (ok2 && text2.isNotBlank()) handle(service, text2)
             handler.postDelayed({ wakeCycle(service) }, 800)
@@ -536,20 +546,20 @@ object NikaVoiceCmds {
   // ---------------------------------------------------------------- recognition
 
   /** [done] gets true and the text (maybe empty), or false and a message. Runs on the main thread. */
-  private fun recognize(service: TalkBackService, seconds: Int, doneOuter: (Boolean, String) -> Unit) {
+  internal fun recognize(service: TalkBackService, seconds: Int, doneOuter: (Boolean, String) -> Unit) {
     NikaBeep.setOwnMic(true)
     val done: (Boolean, String) -> Unit = { ok, text ->
       NikaBeep.setOwnMic(false)
       doneOuter(ok, text)
     }
     val engine = engine(service)
+    if (com.google.android.accessibility.talkback.watch.NikaWatch.systemSpeech(service, engine, seconds, done)) return
     if (engine == NikaVoiceEngines.ANDROID) {
       recognizeAndroid(service, seconds, done)
       return
     }
-    val key = key(service, engine)
-    if (key.isEmpty()) {
-      done(false, service.getString(R.string.nika_vc_nokey))
+    if (NikaAiKeys.order(service, NikaAiKeys.COMMANDS).isEmpty()) {
+      done(false, service.getString(R.string.nika_ak_need))
       return
     }
     Thread {
@@ -558,7 +568,10 @@ object NikaVoiceCmds {
         try {
           val wav = NikaSpeechCloud.recordWav(service, seconds * 1000)
           if (wav != null) {
-            result = NikaSpeechCloud.transcribe(engine, key, "", language(service), wav)
+            result =
+              NikaAiKeys.run(service, NikaAiKeys.COMMANDS, { (it as? NikaHttpException)?.code ?: 0 }) { s, key ->
+                NikaSpeechCloud.transcribe(s, key, "", language(service), wav)
+              }
           }
         } catch (e: Exception) {
           ok = false

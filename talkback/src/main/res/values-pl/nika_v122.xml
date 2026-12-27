@@ -1,37 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="nika_share_no_item">Brak elementu z fokusem</string>
-  <string name="nika_share_failed">Nie udało się zrobić obrazu</string>
-  <string name="nika_switch_locked">Najpierw odblokuj telefon</string>
-  <string name="nika_rt_waiting">Usługa jest zajęta, próbuję ponownie</string>
-  <string name="nika_rt_busy">%1$s jest teraz przeciążony. Spróbuj za minutę</string>
-  <string name="nika_rt_limit">Wyczerpano limit zapytań %1$s. Spróbuj później lub wybierz inną usługę</string>
-  <string name="nika_rt_key">%1$s nie przyjął klucza. Sprawdź go w ustawieniach</string>
-  <string name="nika_rt_offline">Brak połączenia z internetem</string>
-  <string name="nika_rt_slow">Usługa nie odpowiedziała na czas. Spróbuj ponownie</string>
-  <string name="nika_rt_broken">Połączenie zostało przerwane. Spróbuj ponownie</string>
-  <string name="nika_rt_empty">Usługa dała pustą odpowiedź</string>
-  <string name="nika_rt_without_ai">%1$s Odczytano bez AI: %2$s</string>
-  <string name="nika_links_title">Linki, numery i karty</string>
-  <string name="nika_act_describe_item">Opisz obraz</string>
-  <string name="nika_act_describe_screen">Opisz ekran</string>
-  <string name="nika_act_bme_call">Be My Eyes: zadzwoń do wolontariusza lub zakończ połączenie</string>
-  <string name="nika_bme_title">Be My Eyes</string>
-  <string name="nika_bme_ask_now">Zadzwonić do wolontariusza?</string>
-  <string name="nika_bme_call_yes">Zadzwoń</string>
-  <string name="nika_bme_calling">Dzwonię do wolontariusza</string>
-  <string name="nika_bme_ended">Połączenie zakończone</string>
-  <string name="nika_bme_by_hand">Nie znaleziono przycisku. Naciśnij go samodzielnie w Be My Eyes</string>
-  <string name="nika_bme_none">Be My Eyes nie jest zainstalowana. Otworzyć ją w Google Play?</string>
-  <string name="nika_bme_open_store">Otwórz</string>
-  <string name="nika_shot_secure">Ta aplikacja nie pozwala na zrzuty ekranu</string>
-  <string name="nika_shot_curtain">Na tym Androidzie najpierw pokaż ekran</string>
-  <string name="nika_dh_title">Jak opisywać</string>
-  <string name="nika_dh_fast">Szybko, głosem</string>
-  <string name="nika_dh_detailed">Szczegółowo, w oknie</string>
-  <string name="nika_dh_ask">Pytaj za każdym razem</string>
-  <string name="nika_dh_gone">Tego elementu nie ma już na ekranie</string>
-  <string name="nika_cl_clear">Wyczyść historię</string>
-  <string name="nika_cl_ask">Wyczyścić historię schowka?</string>
-  <string name="nika_cl_yes">Wyczyść</string>
 </resources>

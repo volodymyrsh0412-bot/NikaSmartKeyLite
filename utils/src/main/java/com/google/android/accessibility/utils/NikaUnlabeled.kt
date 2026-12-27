@@ -66,8 +66,11 @@ object NikaUnlabeled {
       asButtonOn = prefs.getBoolean(PREF_BUTTON, true)
       val mm = (prefs.getString(PREF_SIZE, "8") ?: "8").toIntOrNull() ?: 8
       val dm = ctx.resources.displayMetrics
-      minWidthPx = (mm * dm.xdpi / 25.4f).toInt()
-      minHeightPx = (mm * dm.ydpi / 25.4f).toInt()
+      // Version 172: some phones (Samsung) report a wrong physical dpi; then the logical dpi is used.
+      val logical = dm.densityDpi.toFloat()
+      fun sane(v: Float) = if (v <= 0f || v > logical * 1.5f || v < logical / 1.5f) logical else v
+      minWidthPx = (mm * sane(dm.xdpi) / 25.4f).toInt()
+      minHeightPx = (mm * sane(dm.ydpi) / 25.4f).toInt()
     } catch (e: RuntimeException) {
       enabled = false
     }
@@ -94,6 +97,16 @@ object NikaUnlabeled {
     return false
   }
 
+  /** True when a child (down to [depth] levels) has a text or a description. */
+  private fun hasLabelledDescendant(node: AccessibilityNodeInfoCompat, depth: Int): Boolean {
+    if (depth <= 0) return false
+    for (i in 0 until node.childCount) {
+      val c = node.getChild(i) ?: continue
+      if (hasLabel(c) || hasLabelledDescendant(c, depth - 1)) return true
+    }
+    return false
+  }
+
   /** A focusable element with nothing to speak (the standard rules refuse it). */
   @JvmStatic
   fun qualifies(node: AccessibilityNodeInfoCompat?): Boolean {
@@ -102,7 +115,8 @@ object NikaUnlabeled {
       node.isVisibleToUser &&
         !node.isScrollable &&
         !hasLabel(node) &&
-        bigEnough(node) &&
+        // Version 178: an element that can be pressed is a button whatever its size (Reserve+ has a small one).
+        (bigEnough(node) || node.isClickable) &&
         !hasActionableChild(node)
     } catch (e: RuntimeException) {
       false
@@ -124,16 +138,37 @@ object NikaUnlabeled {
     }
   }
 
-  /** The role "button" for an empty plain View that can be focused. */
+  private var lastLog = 0L
+
+  /**
+   * The role "button" for an element without a label that can be pressed or focused, or that Nika itself focuses.
+   * Version 174: it does not depend on the switch "Focus on unlabeled elements" (the phone can focus such an element
+   * itself and say "Unlabeled"); any class counts, but an element whose children have a text keeps the name made of
+   * them; an empty element that the "any element" mode focuses is a button too. The decision goes to the diary.
+   */
   @JvmStatic
   fun asButton(node: AccessibilityNodeInfoCompat?): Boolean {
-    if (!enabled || !asButtonOn || node == null) return false
+    if (!asButtonOn || node == null) return false
     return try {
       val cn = node.className?.toString()
-      (cn == "android.view.View" || cn == "android.view.ViewGroup") &&
-        !hasLabel(node) &&
-        (node.isFocusable || node.isClickable) &&
-        bigEnough(node)
+      val labelled = hasLabel(node)
+      val pressable = node.isClickable || node.isLongClickable || node.isFocusable
+      val result =
+        !labelled &&
+          !hasLabelledDescendant(node, 3) &&
+          (pressable || qualifiesAny(node))
+      if (!labelled && node.isVisibleToUser) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastLog > 300L) {
+          lastLog = now
+          NikaDiag.log(
+            "unl",
+            "button=" + result + " class=" + cn + " clickable=" + node.isClickable + " focusable=" + node.isFocusable +
+              " focusSwitch=" + enabled + " any=" + anyMode,
+          )
+        }
+      }
+      result
     } catch (e: RuntimeException) {
       false
     }

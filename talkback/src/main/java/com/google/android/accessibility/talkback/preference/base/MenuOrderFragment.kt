@@ -27,9 +27,8 @@ import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.contextmenu.NikaMenuOrder
 
 /**
- * Nika: order of the items of the Nika menu. The top section holds the items that are in the menu,
- * in their order; the bottom section holds the items that can be added. Delete moves an item to
- * the bottom section; a click there puts it back.
+ * Nika: order of the items of the Nika menu. The list holds only the items that are in the menu, in their order. Nika 848:
+ * a deleted item loses its check mark in the settings of the menu, and the check box there brings it back.
  */
 class MenuOrderFragment : NikaKeysBaseFragment(R.xml.menu_order_preferences) {
   override val collapseSections: Boolean = false
@@ -41,31 +40,13 @@ class MenuOrderFragment : NikaKeysBaseFragment(R.xml.menu_order_preferences) {
     rebuild()
   }
 
-  private fun heading(ctx: android.content.Context, text: String): Preference {
-    val h = NikaHeadingPreference(ctx)
-    h.title = text
-    h.isSelectable = false
-    h.isPersistent = false
-    return h
-  }
-
   private fun rebuild() {
     val ctx = context ?: return
     // An empty group from the XML is removed by the settings filter, so the rows go on the screen itself.
     val group: PreferenceGroup = preferenceScreen ?: return
     group.removeAll()
-    // Items that were only hidden earlier are now simply in the "can be added" section.
-    val oldHidden = NikaMenuOrder.load(ctx, NikaMenuOrder.HIDDEN_KEY)
-    if (oldHidden.isNotEmpty()) {
-      val gone0 = NikaMenuOrder.load(ctx, NikaMenuOrder.DELETED_KEY)
-      for (k in oldHidden) if (!gone0.contains(k)) gone0.add(k)
-      NikaMenuOrder.save(ctx, NikaMenuOrder.DELETED_KEY, gone0)
-      NikaMenuOrder.save(ctx, NikaMenuOrder.HIDDEN_KEY, emptyList())
-      NikaMenuOrder.setCustom(ctx)
-    }
     val list = NikaMenuOrder.listForScreen(ctx)
     val order = list.map { it.first }
-    group.addPreference(heading(ctx, getString(R.string.nika_mo_in)))
     if (order.isEmpty()) {
       val empty = Preference(ctx)
       empty.title = getString(R.string.nika_mo_empty)
@@ -90,50 +71,11 @@ class MenuOrderFragment : NikaKeysBaseFragment(R.xml.menu_order_preferences) {
       }
       group.addPreference(p)
     }
-    val gone = NikaMenuOrder.deletedList(ctx)
-    group.addPreference(heading(ctx, getString(R.string.nika_mo_can_add)))
-    if (gone.isEmpty()) {
-      val none = Preference(ctx)
-      none.title = getString(R.string.nika_mo_none)
-      none.isSelectable = false
-      none.isPersistent = false
-      group.addPreference(none)
-    }
-    for (entry in gone) {
-      val key = entry.first
-      val p = AddPreference(ctx)
-      p.title = entry.second
-      p.isPersistent = false
-      p.add = { restore(key) }
-      p.setOnPreferenceClickListener {
-        restore(key)
-        true
-      }
-      group.addPreference(p)
-    }
   }
 
   private fun delete(key: String) {
     val ctx = context ?: return
-    val order = NikaMenuOrder.load(ctx, NikaMenuOrder.ORDER_KEY)
-    order.remove(key)
-    NikaMenuOrder.save(ctx, NikaMenuOrder.ORDER_KEY, order)
-    val gone = NikaMenuOrder.load(ctx, NikaMenuOrder.DELETED_KEY)
-    if (!gone.contains(key)) gone.add(key)
-    NikaMenuOrder.save(ctx, NikaMenuOrder.DELETED_KEY, gone)
-    NikaMenuOrder.setCustom(ctx)
-    rebuild()
-  }
-
-  private fun restore(key: String) {
-    val ctx = context ?: return
-    val gone = NikaMenuOrder.load(ctx, NikaMenuOrder.DELETED_KEY)
-    gone.remove(key)
-    NikaMenuOrder.save(ctx, NikaMenuOrder.DELETED_KEY, gone)
-    val order = NikaMenuOrder.load(ctx, NikaMenuOrder.ORDER_KEY)
-    if (!order.contains(key)) order.add(key)
-    NikaMenuOrder.save(ctx, NikaMenuOrder.ORDER_KEY, order)
-    NikaMenuOrder.setCustom(ctx)
+    NikaMenuOrder.remove(ctx, key)
     rebuild()
   }
 
@@ -165,33 +107,24 @@ class MenuOrderFragment : NikaKeysBaseFragment(R.xml.menu_order_preferences) {
       .show()
   }
 
-  private fun move(key: String, delta: Int) {
+  /** Moves the item inside the list that the person sees. */
+  private fun change(key: String, place: (MutableList<String>, Int) -> Int) {
     val ctx = context ?: return
-    NikaMenuOrder.listForScreen(ctx)
-    val order = NikaMenuOrder.load(ctx, NikaMenuOrder.ORDER_KEY)
-    val i = order.indexOf(key)
-    val j = i + delta
-    if (i < 0 || j < 0 || j >= order.size) return
-    order.removeAt(i)
-    order.add(j, key)
-    NikaMenuOrder.save(ctx, NikaMenuOrder.ORDER_KEY, order)
-    NikaMenuOrder.setCustom(ctx)
+    val keys = NikaMenuOrder.listForScreen(ctx).map { it.first }.toMutableList()
+    val i = keys.indexOf(key)
+    if (i < 0) return
+    keys.removeAt(i)
+    val to = place(keys, i)
+    if (to < 0 || to > keys.size) return
+    keys.add(to, key)
+    NikaMenuOrder.arrange(ctx, keys)
     rebuild()
   }
 
+  private fun move(key: String, delta: Int) = change(key) { _, i -> i + delta }
+
   /** Version 150: moves the item to the place [to] (0 is the beginning) of the list. */
-  private fun moveTo(key: String, to: Int) {
-    val ctx = context ?: return
-    NikaMenuOrder.listForScreen(ctx)
-    val order = NikaMenuOrder.load(ctx, NikaMenuOrder.ORDER_KEY)
-    val i = order.indexOf(key)
-    if (i < 0) return
-    order.removeAt(i)
-    order.add(to.coerceIn(0, order.size), key)
-    NikaMenuOrder.save(ctx, NikaMenuOrder.ORDER_KEY, order)
-    NikaMenuOrder.setCustom(ctx)
-    rebuild()
-  }
+  private fun moveTo(key: String, to: Int) = change(key) { keys, _ -> to.coerceIn(0, keys.size) }
 
   /** Version 150: "Move before...": the list of the other items; the item goes before the chosen one. */
   private fun chooseBefore(key: String) {
@@ -201,14 +134,8 @@ class MenuOrderFragment : NikaKeysBaseFragment(R.xml.menu_order_preferences) {
     AlertDialog.Builder(act)
       .setTitle(R.string.nika_mo_before_title)
       .setItems(list.map { it.second }.toTypedArray()) { _, which ->
-        val ctx = context ?: return@setItems
-        val order = NikaMenuOrder.load(ctx, NikaMenuOrder.ORDER_KEY)
-        order.remove(key)
-        val j = order.indexOf(list[which].first)
-        order.add(if (j < 0) order.size else j, key)
-        NikaMenuOrder.save(ctx, NikaMenuOrder.ORDER_KEY, order)
-        NikaMenuOrder.setCustom(ctx)
-        rebuild()
+        val before = list[which].first
+        change(key) { keys, _ -> keys.indexOf(before).let { if (it < 0) keys.size else it } }
       }
       .setNegativeButton(android.R.string.cancel, null)
       .show()
@@ -243,18 +170,6 @@ class MenuOrderFragment : NikaKeysBaseFragment(R.xml.menu_order_preferences) {
       }
       remove?.let { f ->
         ViewCompat.addAccessibilityAction(v, context.getString(R.string.nika_mo_delete)) { _, _ -> f(); true }
-      }
-    }
-  }
-
-  /** A row of the "can be added" section with the accessibility action "add". */
-  class AddPreference(context: android.content.Context) : Preference(context) {
-    var add: (() -> Unit)? = null
-
-    override fun onBindViewHolder(holder: PreferenceViewHolder) {
-      super.onBindViewHolder(holder)
-      add?.let { f ->
-        ViewCompat.addAccessibilityAction(holder.itemView, context.getString(R.string.nika_mo_add)) { _, _ -> f(); true }
       }
     }
   }

@@ -271,7 +271,7 @@ public abstract class BaseDialog {
 
     AlertDialogUtils.safeShow(dialog);
     if (context instanceof TalkBackService) {
-      DialogUtils.nikaHide(dialog.getWindow()); // SmartKey 122
+      DialogUtils.nikaHide(dialog.getWindow()); // Nika 843
     }
 
     registerServiceDialog(isSoftInputMode);

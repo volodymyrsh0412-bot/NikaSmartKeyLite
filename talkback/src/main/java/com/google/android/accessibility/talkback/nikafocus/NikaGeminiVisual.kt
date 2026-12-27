@@ -76,6 +76,8 @@ object NikaGeminiVisual {
   @JvmStatic
   fun perform(service: TalkBackService, value: String): Boolean {
     if (com.google.android.accessibility.talkback.preference.base.NikaLicenseReminder.deny(service)) return true // nika-lic
+    // Nika 839: a watch has no camera. There the screen is described.
+    if (com.google.android.accessibility.talkback.watch.NikaWatch.isWatch()) return NikaOcr.perform(service, NikaOcr.SCREEN)
     run++
     val token = run
     try {

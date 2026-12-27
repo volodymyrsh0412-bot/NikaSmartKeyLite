@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+  <!-- Nika 843: the keys are in one place. -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.NikaAiKeysFragment"
+        android:key="pref_nika_ai_keys"
+        android:summary="@string/nika_ak_summary"
+        android:title="@string/nika_ak_title" />
+  <!-- Nika 847: what the item "Describe" of the menu describes. -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="pref_nika_describe_what"
+        android:title="@string/nika_what_title" />
+  <!-- Nika 844: how the pictures and the screen are described. -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="pref_nika_describe_how"
+        android:title="@string/nika_dh_title" />
+  <!-- Nika 846: opening the hidden screen for a picture. -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="pref_nika_shot_open"
+        android:title="@string/nika_co_title" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.scripting.NikaAgentFragment"
         android:key="pref_nika_ai_agent"
@@ -10,9 +28,4 @@
           android:name="script_id"
           android:value="ai-agent" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreference>
-  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-        android:fragment="com.google.android.accessibility.talkback.preference.base.GeminiSettingsFragment"
-        android:key="pref_nika_gemini_settings"
-        android:summary="@string/summary_pref_gemini_support_disabled"
-        android:title="@string/title_pref_gemini_settings" />
 </PreferenceScreen>

@@ -34,9 +34,9 @@
     <string name="nika_smv_test_summary">Надсилає короткий текст вибраному сервісу і каже відповідь або помилку</string>
     <string name="nika_smv_test_wait">Перевіряю…</string>
     <string name="nika_smv_test_noservice">Немає сервісу ШІ: виберіть сервіс або введіть ключ.</string>
-    <string name="nika_smv_test_nokey">%1$s: немає ключа. Введіть власний токен або ключ у налаштуваннях перекладача.</string>
+    <string name="nika_smv_test_nokey">%1$s: немає ключа. Впишіть його в налаштуваннях Ніки: «Штучний інтелект», «Ключі ШІ»</string>
     <string name="nika_smv_test_key_own">власний токен</string>
-    <string name="nika_smv_test_key_tr">ключ з налаштувань перекладача</string>
+    <string name="nika_smv_test_key_tr">ключ із «Ключів ШІ»</string>
     <string name="nika_smv_test_ok">З\'єднання працює.\nСервіс: %1$s\nМодель: %2$s\nКлюч: %3$s\nВідповідь: %4$s</string>
     <string name="nika_smv_test_fail">Немає з\'єднання.\nСервіс: %1$s\nМодель: %2$s\nКлюч: %3$s\nПомилка: %4$s</string>
     <string name="nika_smv_key_title">Ключ API: %1$s</string>

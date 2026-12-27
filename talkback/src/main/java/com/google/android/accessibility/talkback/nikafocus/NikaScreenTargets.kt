@@ -275,8 +275,8 @@ object NikaScreenTargets {
     ContextThemeWrapper(service, android.R.style.Theme_DeviceDefault_Dialog_Alert)
 
   private fun showDialog(d: AlertDialog) {
-    d.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-    com.google.android.accessibility.utils.widget.DialogUtils.nikaHide(d.window) // SmartKey 122
+    d.window?.let { com.google.android.accessibility.utils.widget.DialogUtils.setWindowTypeToDialog(it) }
+    com.google.android.accessibility.utils.widget.DialogUtils.nikaHide(d.window) // Nika 843
     d.show()
   }
 
@@ -408,7 +408,7 @@ object NikaScreenTargets {
       return
     }
     say(service, service.getString(R.string.nika_tg_recognizing))
-    // SmartKey 122: also under the hidden screen.
+    // Nika 843: also under the hidden screen.
     com.google.android.accessibility.utils.screencapture.NikaShot.take(service, -1, worker) { picture, state ->
             var lines: List<Pair<Rect, String>> = emptyList()
             var error: Exception? = null
@@ -471,15 +471,63 @@ object NikaScreenTargets {
     return null
   }
 
+  /** Version 156: the biggest list on the screen that holds the point [x], [y] (for a focus on a floating view). */
+  private fun listAt(root: AccessibilityNodeInfo, x: Int, y: Int): AccessibilityNodeInfo? {
+    var found: AccessibilityNodeInfo? = null
+    var area = 0L
+    val r = Rect()
+    val stack = ArrayDeque<AccessibilityNodeInfo>()
+    stack.add(root)
+    var count = 0
+    while (stack.isNotEmpty() && count < 3000) {
+      val n = stack.removeLast()
+      count++
+      for (i in 0 until n.childCount) n.getChild(i)?.let { stack.add(it) }
+      val cls = n.className?.toString() ?: ""
+      if (!n.isScrollable || !n.isVisibleToUser || cls.contains("Horizontal") || cls.contains("ViewPager")) continue
+      n.getBoundsInScreen(r)
+      val a = r.width().toLong() * r.height()
+      if (r.contains(x, y) && a > area) {
+        area = a
+        found = n
+      }
+    }
+    return found
+  }
+
+  /** True while the list can still scroll that way (it offers the scroll action). */
+  private fun canScroll(list: AccessibilityNodeInfo, down: Boolean): Boolean =
+    try {
+      list.refresh()
+      val id = if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+      list.actionList.any { it.id == id }
+    } catch (e: RuntimeException) {
+      false
+    }
+
   /**
    * Version 151: in a list (YouTube, the feeds) the item below or above that is not yet on the screen comes first: the
    * list scrolls and the next item gets the focus, instead of jumping out to the panel under the list. Out of the list
    * the focus goes only at the end of it (the list does not scroll any more).
+   *
+   * Version 156: older items (yesterday's messages in Telegram) are loaded by the app some time after the scroll. So
+   * after a scroll that brought nothing new, the list is scrolled and searched again, up to 3 times (0.5, 1 and 1.5 s),
+   * and "no items" is said only when the list cannot scroll any more. Only real items of the list count as its items:
+   * a floating view over it (the date at the top of a chat in Telegram) is not, and from such a view the search starts
+   * at the edge item of the list.
    */
-  private fun vertical(service: TalkBackService, down: Boolean, again: Boolean = false, listRect: Rect? = null) {
+  private fun vertical(
+    service: TalkBackService,
+    down: Boolean,
+    again: Boolean = false,
+    listRect: Rect? = null,
+    tries: Int = 0,
+    anchor: AccessibilityNodeInfo? = null,
+  ) {
     var cur =
       try {
-        service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)
+        if (anchor != null && anchor.refresh() && anchor.isVisibleToUser) anchor
+        else service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)
       } catch (e: RuntimeException) {
         null
       }
@@ -504,9 +552,6 @@ object NikaScreenTargets {
     } else {
       cur.getBoundsInScreen(c)
     }
-    val list = scrollList(cur)
-    val lr = Rect()
-    if (list != null) list.getBoundsInScreen(lr) else if (listRect != null) lr.set(listRect)
     val root =
       try {
         val wid = cur?.windowId ?: -1
@@ -514,23 +559,47 @@ object NikaScreenTargets {
       } catch (e: RuntimeException) {
         service.rootInActiveWindow
       } ?: return
+    var list = scrollList(cur)
+    var floating = false
+    if (list == null && cur != null && !again) {
+      // The focus is on a view floating over a list (not inside it): the list under it.
+      list = listAt(root, c.centerX(), c.centerY())
+      floating = list != null
+    }
+    val lr = Rect()
+    if (list != null) list.getBoundsInScreen(lr) else if (listRect != null) lr.set(listRect)
     var best: AccessibilityNodeInfo? = null
     var bestScore = Long.MAX_VALUE
     var inside: AccessibilityNodeInfo? = null
     var insideScore = Long.MAX_VALUE
+    // Version 158: small buttons of a card (in YouTube «Перейти до каналу», «Меню дій для відео») are passed by: from a
+    // big item the next big item comes (the next video). From a small item (an icon among icons) nothing changes.
+    val refW = if (!lr.isEmpty) lr.width() else c.width()
+    val curSmall = c.width() < refW * SMALL_PART
+    var insideBig: AccessibilityNodeInfo? = null
+    var insideBigScore = Long.MAX_VALUE
+    // From a floating view: the edge item of the list (the top one going up, the bottom one going down).
+    var edgeItem: AccessibilityNodeInfo? = null
+    var edgeY = 0
     val r = Rect()
-    val stack = ArrayDeque<AccessibilityNodeInfo>()
-    stack.add(root)
+    val stack = ArrayDeque<Pair<AccessibilityNodeInfo, Boolean>>()
+    stack.add(Pair(root, false))
     var count = 0
     while (stack.isNotEmpty() && count < 4000) {
-      val n = stack.removeLast()
+      val (n, underParent) = stack.removeLast()
       count++
-      for (i in 0 until n.childCount) n.getChild(i)?.let { stack.add(it) }
-      if (!n.isVisibleToUser || (cur != null && n == cur)) continue
+      val under = underParent || (list != null && n == list)
+      for (i in 0 until n.childCount) n.getChild(i)?.let { stack.add(Pair(it, under)) }
+      if (!n.isVisibleToUser || (cur != null && n == cur) || (list != null && n == list)) continue
       val speaks = n.isFocusable || n.isClickable || n.isLongClickable || !n.text.isNullOrEmpty() || !n.contentDescription.isNullOrEmpty()
       if (!speaks) continue
       n.getBoundsInScreen(r)
-      if (r.isEmpty || r.contains(c) || c.contains(r)) continue
+      if (r.isEmpty) continue
+      if (floating && under && (edgeItem == null || (if (down) r.bottom > edgeY else r.top < edgeY))) {
+        edgeItem = n
+        edgeY = if (down) r.bottom else r.top
+      }
+      if (r.contains(c) || c.contains(r)) continue
       val tol = (c.height() / 4).coerceAtLeast(4)
       val beyond = if (down) r.top >= c.bottom - tol else r.bottom <= c.top + tol
       if (!beyond) continue
@@ -544,26 +613,50 @@ object NikaScreenTargets {
         bestScore = score
         best = n
       }
-      if (!lr.isEmpty && lr.contains(r) && score < insideScore) {
+      val inList = if (list != null) under else (!lr.isEmpty && lr.contains(r))
+      if (inList && score < insideScore) {
         insideScore = score
         inside = n
       }
+      val smallButton =
+        ((n.isClickable || n.isFocusable) && r.width() < refW * SMALL_PART && r.height() < refW * SMALL_PART) ||
+          buttonRow(n)
+      if (inList && !smallButton && score < insideBigScore) {
+        insideBigScore = score
+        insideBig = n
+      }
+    }
+    if (floating && edgeItem != null) {
+      // Start again from the real item at the edge of the list.
+      NikaDiag.log("targets", "vertical " + (if (down) "down" else "up") + ": from a floating view to the edge of the list")
+      vertical(service, down, false, null, 0, edgeItem)
+      return
+    }
+    if (!curSmall && inside != null && insideBig != inside) {
+      NikaDiag.log("targets", "vertical " + (if (down) "down" else "up") + ": small buttons or a row of buttons passed by")
+      // Only small buttons are left on the screen: the list scrolls first (the next big item is below them).
+      inside = if (insideBig == null && list != null && tries < SCROLL_DELAYS.size) null else (insideBig ?: inside)
     }
     val target: AccessibilityNodeInfo? =
       when {
         inside != null -> inside
-        // The item below is outside the list: first try to scroll the list.
-        list != null && !again -> {
+        // The item below is outside the list: first try to scroll the list (and wait for the loaded items).
+        list != null && tries < SCROLL_DELAYS.size -> {
           val ok =
             try {
               list.performAction(if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
             } catch (e: RuntimeException) {
               false
             }
-          if (ok) {
-            NikaDiag.log("targets", "vertical " + (if (down) "down" else "up") + ": the list scrolls")
+          if (ok || (tries > 0 && canScroll(list, down))) {
+            NikaDiag.log(
+              "targets",
+              "vertical " + (if (down) "down" else "up") + ": " + (if (ok) "the list scrolls" else "waiting for the list") +
+                ", try " + (tries + 1),
+            )
             val keep = Rect(lr)
-            handler.postDelayed({ vertical(service, down, true, keep) }, 450L)
+            val next = if (cur != null && scrollList(cur) != null) cur else anchor
+            handler.postDelayed({ vertical(service, down, true, keep, tries + 1, next) }, SCROLL_DELAYS[tries])
             return
           }
           best
@@ -578,9 +671,93 @@ object NikaScreenTargets {
           false
         }
       NikaDiag.log("targets", "vertical " + (if (down) "down" else "up") + ": " + ok + (if (inside != null) " (in the list)" else ""))
+      if (ok) {
+        // Version 163: if the focused view speaks as a row of buttons, it is passed by when its focus event comes.
+        rowSkipUntil = android.os.SystemClock.uptimeMillis() + 1500
+        rowSkipDown = down
+        rowSkipService = service
+        rowSkipNode = target
+        NikaDiag.onSpoken = { t -> onSpoken(t) }
+        NikaDiag.log(
+          "targets",
+          "target: " + target.className + ", children " + target.childCount + ", desc " + !target.contentDescription.isNullOrEmpty() +
+            ", text " + !target.text.isNullOrEmpty() + ", first inside «" + firstLabel(target, 0).take(25) + "»",
+        )
+      }
       return
     }
+    NikaDiag.log("targets", "vertical " + (if (down) "down" else "up") + ": nothing, tries " + tries)
     say(service, service.getString(if (down) R.string.nika_tg_none_below else R.string.nika_tg_none_above))
+  }
+
+  private val SCROLL_DELAYS = longArrayOf(500L, 1000L, 1500L)
+
+  @Volatile private var rowSkipUntil = 0L
+  private var rowSkipDown = true
+  private var rowSkipService: TalkBackService? = null
+  private var rowSkipNode: AccessibilityNodeInfo? = null
+  private var rowSkips = 0
+
+  /**
+   * Version 163: in YouTube ReVanced the row «Перейти до каналу … Меню дій …» cannot be told from the video card by its
+   * views (both give the same texts of their buttons). What tells them apart is what is spoken: the card begins with the
+   * title, the row with «Перейти до каналу» or «Меню дій». So the first speech after a vertical move is checked, and on
+   * the row the next move is made at once (at most twice in a row).
+   */
+  private fun onSpoken(text: CharSequence) {
+    if (android.os.SystemClock.uptimeMillis() > rowSkipUntil) return
+    rowSkipUntil = 0
+    val said = text.toString().trim().lowercase()
+    val service = rowSkipService ?: return
+    if (!ROW_LABELS.any { said.startsWith(it) } || rowSkips >= 2) {
+      rowSkips = 0
+      return
+    }
+    rowSkips++
+    NikaDiag.log("targets", "vertical: a row of buttons passed by (by its speech)")
+    val from = rowSkipNode
+    val down = rowSkipDown
+    handler.post { vertical(service, down, false, null, 0, from) }
+  }
+
+  /** Version 160: labels of the row of buttons under a video (YouTube, YouTube ReVanced), in the languages of the phone. */
+  private val ROW_LABELS =
+    listOf(
+      "перейти до каналу", "перейти на канал", "меню дій", "меню действий", "go to channel", "action menu",
+      "przejdź do kanału", "menu czynności", "перайсці на канал", "меню дзеянняў",
+    )
+
+  /**
+   * Version 160: a row that does nothing by itself and only holds buttons («Перейти до каналу … Меню дій для відео …»
+   * under a video). It is as wide as the video card, so the size check above does not catch it.
+   */
+  private fun buttonRow(n: AccessibilityNodeInfo): Boolean {
+    val label = ((n.contentDescription ?: n.text)?.toString() ?: "").trim().lowercase()
+    if (ROW_LABELS.any { label.startsWith(it) }) return true
+    // Version 161: in YouTube ReVanced the row itself has no label (Android reads the labels of its buttons for it),
+    // so the label of its first button inside is checked.
+    if (label.isEmpty() && ROW_LABELS.any { firstLabel(n, 0).startsWith(it) }) return true
+    if (n.isClickable || n.isLongClickable) return false
+    var clickable = 0
+    for (i in 0 until minOf(n.childCount, 8)) {
+      val ch = n.getChild(i) ?: continue
+      if (ch.isClickable) clickable++
+    }
+    return clickable >= 2 && n.text.isNullOrEmpty() && clickable == minOf(n.childCount, 8)
+  }
+  private const val SMALL_PART = 0.3
+
+  /** Version 161: the first label inside a view (its children, up to three levels down), lower case. */
+  private fun firstLabel(n: AccessibilityNodeInfo, depth: Int): String {
+    if (depth > 3) return ""
+    for (i in 0 until minOf(n.childCount, 8)) {
+      val ch = n.getChild(i) ?: continue
+      val own = ((ch.contentDescription ?: ch.text)?.toString() ?: "").trim().lowercase()
+      if (own.isNotEmpty()) return own
+      val deeper = firstLabel(ch, depth + 1)
+      if (deeper.isNotEmpty()) return deeper
+    }
+    return ""
   }
 
   /**

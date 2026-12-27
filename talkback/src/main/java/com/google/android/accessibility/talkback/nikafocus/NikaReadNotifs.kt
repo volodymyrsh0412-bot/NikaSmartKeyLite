@@ -117,7 +117,9 @@ object NikaReadNotifs {
     return true
   }
 
-  private fun readNow(service: TalkBackService) {
+  /** Reads the notifications; with [seenKeys] only the ones that are not in it yet, quietly. */
+  @JvmStatic
+  fun readNow(service: TalkBackService, seenKeys: MutableSet<String>? = null) {
     try {
       val skip = excluded(service)
       val withApp = flag(service, PREF_APP, true)
@@ -129,6 +131,7 @@ object NikaReadNotifs {
       for (item in NotificationList.items(service)) {
         for (e in item.entries) {
           val n = e.notification
+          if (seenKeys != null && !seenKeys.add(n.key + n.postTime)) continue
           if (skip.contains(n.packageName)) continue
           if (!withOngoing && (n.notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) continue
           val parts = ArrayList<String>()
@@ -138,14 +141,15 @@ object NikaReadNotifs {
           if (withText) e.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { parts.add(it) }
           var line = parts.joinToString(". ")
           if (!withLinks) line = URL.replace(line, service.getString(R.string.nika_nr_word_link))
+          line = com.google.android.accessibility.talkback.notifications.NikaNotifFilters.clean(service, line, null)
           if (line.isNotBlank()) lines.add(line)
         }
       }
       if (lines.isEmpty()) {
-        say(service, service.getString(R.string.nika_nr_none), true)
+        if (seenKeys == null) say(service, service.getString(R.string.nika_nr_none), true)
         return
       }
-      say(service, service.getString(R.string.nika_nr_count, lines.size), true)
+      if (seenKeys == null) say(service, service.getString(R.string.nika_nr_count, lines.size), true)
       for (l in lines) say(service, l, false)
     } catch (e: RuntimeException) {
       NikaDiag.log("readnotifs", "read failed: $e")
@@ -153,7 +157,7 @@ object NikaReadNotifs {
   }
 
   private fun say(service: TalkBackService, text: String, flush: Boolean) {
-    // SIDE-VOICE-HOOK
+    if (com.google.android.accessibility.talkback.macros.NikaSideVoice.speak(service, com.google.android.accessibility.talkback.macros.NikaSideVoice.NOTIF, text, flush)) return
     service.speechController.speak(
       text,
       if (flush) SpeechController.QUEUE_MODE_FLUSH_ALL else SpeechController.QUEUE_MODE_QUEUE,

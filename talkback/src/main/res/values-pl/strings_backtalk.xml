@@ -169,7 +169,7 @@
   <string name="template_item_details_order_dropped">Zakończono przeciąganie: <xliff:g id="detail" example="Name">%1$s</xliff:g>. <xliff:g id="position" example="Position 2 of 3">%2$s</xliff:g></string>
   <string name="item_details_order_footer">Nika odczytuje informacje o elemencie w tej kolejności. Aby ją zmienić, dotknij wybranej pozycji i przytrzymaj, a następnie przeciągnij ją w górę lub w dół. Gdy Nika jest włączony, kliknij dwukrotnie, przytrzymaj i przeciągnij. Możesz też użyć czynności „Przenieś w górę” i „Przenieś w dół”.</string>
   <string name="title_pref_speak_items_before_scroll">Odczytuj elementy, zanim przewinięcie pokaże je na ekranie</string>
-  <string name="gemini_error_api_key">Usługa Gemini nie zaakceptowała klucza API. Sprawdź go w ustawieniach automatycznych opisów.</string>
+  <string name="gemini_error_api_key">Usługa Gemini nie zaakceptowała klucza. Sprawdź klucz w ustawieniach Niki: „Sztuczna inteligencja”, „Klucze AI”</string>
   <string name="gemini_error_quota">Osiągnięto limit użycia Twojego klucza API Gemini. Spróbuj ponownie później.</string>
   <string name="gemini_error_busy">Usługa Gemini jest teraz zajęta. Spróbuj ponownie za chwilę.</string>
   <string name="gemini_error_timeout">Usługa Gemini nie odpowiedziała w wyznaczonym czasie. Spróbuj ponownie.</string>
@@ -698,7 +698,7 @@
   <string name="shortcut_media_rewind">Przewiń do tyłu</string>
   <string name="shortcut_media_fast_forward">Przewiń do przodu</string>
   <string name="title_append_last_spoken_phrase">Dodaj ostatnią wypowiedź do schowka</string>
-  <string name="title_edittext_clear">Wyczyść tekst</string>
+  <string name="title_edittext_clear">Wyczyść pole tekstowe</string>
   <string name="cannot_clear_feedback">Nie można wyczyścić tekstu</string>
   <string name="summary_append_last_spoken_phrase">Dodaj ostatnią wypowiedź Niki w nowym wierszu do skopiowanego tekstu, aby kopiować kilka wypowiedzi razem</string>
   <string name="summary_media_controls">Steruj odtwarzaniem multimediów</string>
@@ -755,7 +755,7 @@
   <string name="ai_service_api_key_hint">Klucz API</string>
   <string name="ai_service_address_invalid">Adres musi zaczynać się od https://. Niczego nie zapisano.</string>
   <string name="dialog_message_ai_service_consent">Obrazy i zrzuty ekranu są wysyłane do usługi <xliff:g id="host" example="openrouter.ai">%1$s</xliff:g> w celu ich opisania. Trwa to kilka sekund. Obowiązują warunki korzystania i polityka prywatności tej usługi. Generatywna AI jest eksperymentalna i może popełniać błędy.</string>
-  <string name="ai_service_error_api_key">Usługa AI nie zaakceptowała klucza API. Sprawdź opcję „Inna usługa AI” w ustawieniach automatycznych opisów.</string>
+  <string name="ai_service_error_api_key">Usługa AI nie zaakceptowała klucza. Sprawdź „Inna usługa AI” w ustawieniach Niki: „Sztuczna inteligencja”, „Klucze AI”</string>
   <string name="ai_service_error_quota">Osiągnięto limit użycia usługi AI. Spróbuj ponownie później.</string>
   <string name="ai_service_error_busy">Usługa AI jest teraz zajęta. Spróbuj ponownie za chwilę.</string>
   <string name="ai_service_error_timeout">Usługa AI nie odpowiedziała w wyznaczonym czasie. Spróbuj ponownie.</string>

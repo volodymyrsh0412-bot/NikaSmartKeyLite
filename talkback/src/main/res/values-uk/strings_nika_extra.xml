@@ -9,9 +9,9 @@
   <string name="category_collapsed">Згорнуто</string>
   <string name="category_expanded">Розгорнуто</string>
   <string name="command_copied">Команду скопійовано</string>
-  <string name="detailed_image_description_fallback_result_with_reason"><xliff:g id="fallback_result" example="Text in image: Hello world!!">%1$s</xliff:g>. Не вдалося отримати докладніший опис зображення: <xliff:g id="reason" example="Gemini is busy right now. Try again in a moment.">%2$s</xliff:g></string>
+  <string name="detailed_image_description_fallback_result_with_reason"><xliff:g id="fallback_result" example="Text in image: Hello world!!">%1$s</xliff:g>. Не вдалося отримати детальніший опис зображення: <xliff:g id="reason" example="Gemini is busy right now. Try again in a moment.">%2$s</xliff:g></string>
   <string name="dialog_message_detailed_ai_description">Вибрані зображення надсилаються до Gemini API від Google для опису. Якщо ввімкнено ШІ на пристрої, зображення описуються на цьому телефоні й нікуди не надсилаються.\n\nЯкщо ви користуєтеся безкоштовним ключем API, Google може зберігати отримані дані, використовувати їх для вдосконалення своїх продуктів і залучати людей до їх перегляду. Генеративний ШІ є експериментальним, тому може помилятися. Діють <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g>.</string>
-  <string name="dialog_message_detailed_ai_promotion">Докладні описи зображень створює генеративний ШІ. Вибрані зображення надсилаються до Gemini API від Google для опису. Якщо ввімкнено ШІ на пристрої, зображення описуються на цьому телефоні й нікуди не надсилаються.\n\nЯкщо ви користуєтеся безкоштовним ключем API, Google може зберігати отримані дані, використовувати їх для вдосконалення своїх продуктів і залучати людей до їх перегляду. Генеративний ШІ є експериментальним, тому може помилятися. Докладні описи зображень можна вимкнути будь-коли в налаштуваннях Nika.\n\nДіють <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g>.</string>
+  <string name="dialog_message_detailed_ai_promotion">Детальні описи зображень створює генеративний ШІ. Вибрані зображення надсилаються до Gemini API від Google для опису. Якщо ввімкнено ШІ на пристрої, зображення описуються на цьому телефоні й нікуди не надсилаються.\n\nЯкщо ви користуєтеся безкоштовним ключем API, Google може зберігати отримані дані, використовувати їх для вдосконалення своїх продуктів і залучати людей до їх перегляду. Генеративний ШІ є експериментальним, тому може помилятися. Детальні описи зображень можна вимкнути будь-коли в налаштуваннях Nika.\n\nДіють <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g>.</string>
   <string name="dialog_message_screen_overview_promotion">Знімок екрана надсилається до Gemini API від Google для опису, це займає кілька секунд. Якщо ввімкнено ШІ на пристрої, екран описується на цьому телефоні й нікуди не надсилається.\n\nЯкщо ви користуєтеся безкоштовним ключем API, Google може зберігати отримані дані, використовувати їх для вдосконалення своїх продуктів і залучати людей до їх перегляду. Генеративний ШІ є експериментальним, тому може помилятися. Діють <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g>.</string>
   <string name="dialog_title_audio_output_device">Виберіть, де відтворювати звук Nika</string>
   <string name="emoji_repeat_count_2">2 або більше</string>
@@ -24,7 +24,7 @@
   <string name="emoji_speech_names">Читає Nika</string>
   <string name="emoji_speech_none">Нічого</string>
   <string name="emoji_speech_state">Емодзі: <xliff:g example="Read by Nika" id="state">%1$s</xliff:g></string>
-  <string name="gemini_error_api_key">Gemini не прийняв ключ API. Перевірте ключ у налаштуваннях автоматичних описів.</string>
+  <string name="gemini_error_api_key">Gemini не прийняв ключ. Перевірте ключ у налаштуваннях Ніки: «Штучний інтелект», «Ключі ШІ»</string>
   <string name="gemini_error_busy">Gemini зараз зайнятий. Спробуйте за хвилину.</string>
   <string name="gemini_error_quota">Ліміт використання вашого ключа Gemini API вичерпано. Спробуйте пізніше.</string>
   <string name="gemini_error_timeout">Gemini відповідав надто довго. Спробуйте ще раз.</string>
@@ -150,7 +150,7 @@
   <string name="template_setting_limit"><xliff:g id="limit" example="Minimum">%1$s</xliff:g>, <xliff:g id="value" example="0.15 seconds">%2$s</xliff:g></string>
   <string name="title_append_last_spoken_phrase">Додати останню озвучену фразу до буфера обміну</string>
   <string name="title_clear_selection">Скасувати виділення</string>
-  <string name="title_edittext_clear">Очистити текст</string>
+  <string name="title_edittext_clear">Очистити поле введення</string>
   <string name="title_pref_add_voice_profile">Додати голосовий профіль</string>
   <string name="title_pref_announce_ringer_mode">Режим дзвінка</string>
   <string name="title_pref_announce_time">Час</string>
@@ -706,7 +706,7 @@
   <string name="ai_service_address_invalid">Адреса має починатися з https://. Нічого не збережено.</string>
   <string name="ai_service_api_key_hint">Ключ API</string>
   <string name="ai_service_dialog_message">Сервіс із чат-API, сумісним з OpenAI, і підтримкою зображень, як-от OpenRouter (https://openrouter.ai/api/v1), Groq (https://api.groq.com/openai/v1), Mistral (https://api.mistral.ai/v1), Ollama Cloud (https://ollama.com/v1) або Claude (https://api.anthropic.com/v1). Зображення й запитання надсилаються до нього. Щоб знову використовувати Gemini, очистьте адресу.</string>
-  <string name="ai_service_error_api_key">Сервіс ШІ не прийняв ключ API. Перевірте «Інший сервіс ШІ» в налаштуваннях автоматичних описів.</string>
+  <string name="ai_service_error_api_key">Сервіс ШІ не прийняв ключ. Перевірте «Інший сервіс ШІ» в налаштуваннях Ніки: «Штучний інтелект», «Ключі ШІ»</string>
   <string name="ai_service_error_busy">Сервіс ШІ зараз зайнятий. Спробуйте за хвилину.</string>
   <string name="ai_service_error_quota">Ліміт використання сервісу ШІ вичерпано. Спробуйте пізніше.</string>
   <string name="ai_service_error_timeout">Сервіс ШІ відповідав надто довго. Спробуйте ще раз.</string>

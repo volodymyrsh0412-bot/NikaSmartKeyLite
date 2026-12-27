@@ -374,7 +374,7 @@
   <string name="dialog_title_turn_on_image_description">Увімкніть описи зображень у налаштуваннях</string>
   <string name="dialog_message_turn_on_image_description">Ви можете повторити спробу, коли ввімкнете автоматичні або детальні описи зображень</string>
   <string name="title_pref_detailed_image_description">Детальні описи зображень</string>
-  <string name="summary_pref_ai_description">Якщо ви виберете \"%1$s\" в меню Nika, озвучуватимуться докладніші описи</string>
+  <string name="summary_pref_ai_description">Якщо ви виберете \"%1$s\" в меню Nika, озвучуватимуться детальніші описи</string>
   <string name="dialog_message_on_device_ai_description">Коли ви виділите зображення в підтримуваному додатку, буде озвучено його короткий опис.\n\nЗображення обробляються на пристрої і ніколи не надсилаються на сервери Google. \n\nГенеративний ШІ – це експериментальна технологія, тому він може робити помилки. Продовжуючи, ви приймаєте <a href="https://policies.google.com/terms/generative-ai">Загальні положення й умови Google</a>.</string>
   <string name="enable_gemini">Увімкнути</string>
   <string name="powered_by_gemini">На основі можливостей генеративного ШІ</string>
@@ -1237,11 +1237,11 @@
   <string name="title_pref_grey">Сірий</string>
   <string name="survey_setting_title">Надіслати відгук</string>
   <string name="survey_closed">Опитування закрито</string>
-  <string name="title_summarize_view">Докладний опис екрана</string>
+  <string name="title_summarize_view">Детальний опис екрана</string>
   <string name="title_increase_touch_focus_latency">Збільшити затримку виділення</string>
   <string name="title_decrease_touch_focus_latency">Зменшити затримку виділення</string>
   <string name="detected_result">Розпізнано: %1$s</string>
-  <string name="title_image_caption">Докладний опис зображення</string><!-- SmartKey 122 -->
+  <string name="title_image_caption">Детальний опис зображення</string><!-- Nika 844 -->
   <string name="image_caption_with_gemini_prefix">Опиши це зображення. Не додавай до відповіді розмітку.</string>
   <string name="image_qna_with_history">Це розмова користувача з помічником на основі ШІ про зображення. Продовжуй розмову з огляду на викладену нижче історію, відповідаючи на останнє повідомлення КОРИСТУВАЧА. Дотримуйся наведених нижче вказівок.
 **Вказівки**
@@ -1375,8 +1375,8 @@
   <string name="gemini_error_parsing_result">Помилка синтаксичного аналізу відповіді Gemini</string>
   <string name="detailed_image_description_icon_result">Значок: %1$s</string>
   <string name="detailed_image_description_ocr_result">Текст на зображенні: %1$s</string>
-  <string name="detailed_image_description_fallback_result">%1$s. Не вдається отримати докладніший опис зображення.</string>
-  <string name="detailed_image_description_fallback_result_network_error">%1$s. Щоб отримати докладніший опис зображення, підключіться до Інтернету.</string>
+  <string name="detailed_image_description_fallback_result">%1$s. Не вдається отримати детальніший опис зображення.</string>
+  <string name="detailed_image_description_fallback_result_network_error">%1$s. Щоб отримати детальніший опис зображення, підключіться до Інтернету.</string>
   <string name="image_qna_button_text">Запитати Gemini</string>
   <string name="image_qna_voice_input_listening">Говоріть</string>
   <string name="image_qna_voice_input_description">Запитайте про зображення</string>

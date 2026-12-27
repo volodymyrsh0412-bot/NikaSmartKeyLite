@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+  <!-- Nika 848 -->
+  <string name="nika_describe_both">Describe: the picture or the screen</string>
+  <string name="nika_mc_functions">Functions of Nika</string>
+  <string name="nika_mc_scripts">Scripts</string>
+</resources>

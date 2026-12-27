@@ -1617,7 +1617,7 @@
   <string name="template_item_details_order_dropped">Отпущен элемент <xliff:g id="detail" example="Name">%1$s</xliff:g>. <xliff:g id="position" example="Position 2 of 3">%2$s</xliff:g></string>
   <string name="item_details_order_footer">Nika озвучивает сведения об элементе в указанном порядке. Чтобы изменить его, нажмите на нужный пункт и удерживайте, затем перетащите вверх или вниз. При включённом Nika нажмите дважды и удерживайте, затем перетащите. Также можно использовать действия «Переместить вверх» и «Переместить вниз».</string>
   <string name="title_pref_speak_items_before_scroll">Озвучивать элементы до их появления при прокрутке</string>
-  <string name="gemini_error_api_key">Gemini не принял ключ API. Проверьте ключ в настройках автоматических описаний.</string>
+  <string name="gemini_error_api_key">Gemini не принял ключ. Проверьте ключ в настройках Ники: «Искусственный интеллект», «Ключи ИИ»</string>
   <string name="gemini_error_quota">Достигнут лимит использования вашего ключа API Gemini. Повторите попытку позже.</string>
   <string name="gemini_error_busy">Gemini сейчас занят. Повторите попытку чуть позже.</string>
   <string name="gemini_error_timeout">Gemini не ответил за отведённое время. Повторите попытку.</string>

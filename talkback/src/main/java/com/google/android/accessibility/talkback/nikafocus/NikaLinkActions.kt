@@ -76,6 +76,7 @@ object NikaLinkActions {
       texts(node, 0, sb)
       val text = sb.toString()
       if (text.isBlank()) return result
+      val secrets = NikaSecrets.find(text)
       val links = LINK.findAll(text).map { clean(it.value) }.distinct().take(MAX_ITEMS).toList()
       for (l in links) {
         result.add(Entry(service.getString(R.string.nika_la_open, l)) { open(service, l) })
@@ -84,7 +85,7 @@ object NikaLinkActions {
       val numbers =
         PHONE.findAll(text)
           .map { it.value.trim() }
-          .filter { n -> n.count { it.isDigit() } in 7..15 && links.none { it.contains(n) } && !DATE.matches(n) }
+          .filter { n -> n.count { it.isDigit() } in 7..15 && links.none { it.contains(n) } && !DATE.matches(n) && !isSecret(n, secrets) }
           .distinct()
           .take(MAX_ITEMS)
           .toList()
@@ -92,10 +93,39 @@ object NikaLinkActions {
         result.add(Entry(service.getString(R.string.nika_la_call, n)) { dial(service, n) })
         result.add(Entry(service.getString(R.string.nika_la_copy_number, n)) { copy(service, n) })
       }
+      for ((title, secret) in named(service, secrets)) {
+        result.add(Entry(service.getString(R.string.nika_la_copy_secret, title)) { copySecret(service, secret) })
+      }
     } catch (e: RuntimeException) {
       NikaDiag.log("links", "search failed: $e")
     }
     return result
+  }
+
+  /** Nika 847: a code is not a phone number. */
+  private fun isSecret(number: String, secrets: List<NikaSecrets.Found>): Boolean {
+    val digits = number.filter { it.isDigit() }
+    return secrets.any { it.value.filter { c -> c.isDigit() } == digits }
+  }
+
+  /** The names of passwords, logins and codes; the value is never in the name, so it is not said aloud. */
+  private fun named(service: TalkBackService, secrets: List<NikaSecrets.Found>): List<Pair<String, String>> =
+    secrets.mapIndexed { i, s ->
+      val name =
+        service.getString(
+          when (s.kind) {
+            NikaSecrets.Kind.PASSWORD -> R.string.nika_la_password
+            NikaSecrets.Kind.LOGIN -> R.string.nika_la_login
+            NikaSecrets.Kind.CODE -> R.string.nika_la_code
+          }
+        )
+      val same = secrets.count { it.kind == s.kind }
+      Pair(if (same > 1) name + " " + (secrets.take(i + 1).count { it.kind == s.kind }) else name, s.value)
+    }
+
+  private fun copySecret(service: TalkBackService, text: String) {
+    NikaExtras.copySecret(service, text)
+    say(service, service.getString(R.string.nika_la_copied))
   }
 
   private fun luhn(digits: String): Boolean {
@@ -145,6 +175,7 @@ object NikaLinkActions {
       texts(node, 0, sb)
       val text = sb.toString()
       if (text.isBlank()) return result
+      val secrets = NikaSecrets.find(text)
       val links = LINK.findAll(text).map { clean(it.value) }.distinct().take(MAX_ITEMS).toList()
       // Version 146: one item for all the links; each link is read in full, then "Go" or "Copy".
       if (links.size == 1) {
@@ -181,7 +212,7 @@ object NikaLinkActions {
       val numbers =
         PHONE.findAll(text)
           .map { it.value.trim() }
-          .filter { n -> n.count { it.isDigit() } in 7..15 && links.none { it.contains(n) } && !DATE.matches(n) }
+          .filter { n -> n.count { it.isDigit() } in 7..15 && links.none { it.contains(n) } && !DATE.matches(n) && !isSecret(n, secrets) }
           .distinct()
           .take(MAX_ITEMS)
           .toList()
@@ -217,6 +248,9 @@ object NikaLinkActions {
           )
         )
       }
+      for ((title, secret) in named(service, secrets)) {
+        result.add(Group(title, listOf(Entry(service.getString(R.string.nika_la_copy)) { copySecret(service, secret) })))
+      }
       for (c in cards(text)) {
         val shown = c.chunked(4).joinToString(" ")
         result.add(
@@ -233,7 +267,7 @@ object NikaLinkActions {
   }
 
   /**
-   * SmartKey 122: one item of the menu for everything found: a link, a number or a card by itself when it is the only one,
+   * Nika 843: one item of the menu for everything found: a link, a number or a card by itself when it is the only one,
    * or else the list of them, and what to do is asked after the choice.
    */
   @JvmStatic
@@ -272,8 +306,8 @@ object NikaLinkActions {
           .setItems(items.map { it.first }.toTypedArray<CharSequence>()) { _, w -> items[w].second() }
           .setNegativeButton(android.R.string.cancel, null)
           .create()
-      d.window?.setType(android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-      com.google.android.accessibility.utils.widget.DialogUtils.nikaHide(d.window) // SmartKey 122
+      d.window?.let { com.google.android.accessibility.utils.widget.DialogUtils.setWindowTypeToDialog(it) }
+      com.google.android.accessibility.utils.widget.DialogUtils.nikaHide(d.window) // Nika 843
       // the menu of Nika closes first
       android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
         try {

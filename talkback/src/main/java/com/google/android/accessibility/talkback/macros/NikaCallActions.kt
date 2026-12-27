@@ -19,7 +19,9 @@ package com.google.android.accessibility.talkback.macros
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.accessibilityservice.AccessibilityService
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.utils.NikaDiag
@@ -32,6 +34,9 @@ object NikaCallActions {
   const val ACTION = "nika_call_answer"
   const val DECLINE = "nika_call_decline"
   const val QUICK = "nika_call_quick"
+  const val HANGUP = "nika_call_hangup"
+  const val MIC = "nika_call_mic"
+  const val SPEAKER = "nika_call_speaker"
 
   private val ANSWER =
     setOf(
@@ -46,6 +51,73 @@ object NikaCallActions {
       "адхіліць", "завяршыць",
     )
 
+  private val MIC_NAMES =
+    setOf(
+      "микрофон", "выключить микрофон", "включить микрофон", "мікрофон", "вимкнути мікрофон", "увімкнути мікрофон",
+      "mute", "unmute", "microphone", "mikrofon", "мікрафон",
+    )
+  private val SPEAKER_NAMES =
+    setOf(
+      "динамик", "громкая связь", "динамік", "гучний зв'язок", "гучномовець", "speaker", "speakerphone",
+      "głośnik", "гучнагаварыцель",
+    )
+
+  // The last time a call of a messenger showed up in a notification (the shade is opened only then).
+  private var callSeenAt = 0L
+
+  private fun recentCall() = callSeenAt != 0L && android.os.SystemClock.uptimeMillis() - callSeenAt < 90_000L
+
+  /** Called for every accessibility event: remembers a notification about a call of a messenger. */
+  @JvmStatic
+  fun onEvent(event: AccessibilityEvent?) {
+    try {
+      if (event == null || event.eventType != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return
+      if (!CALL_APPS.contains(event.packageName?.toString())) return
+      val text = event.text.joinToString(" ").lowercase()
+      if (text.contains("пропущ") || text.contains("missed") || text.contains("nieodebr")) return
+      if (INCOMING.any { text.contains(it) } || CALLING.any { text.contains(it) } ||
+        text.contains("виклик") || text.contains("дзвінок") || text.contains("вызов") || text.contains("звонок") || text.contains(" call")
+      ) {
+        callSeenAt = android.os.SystemClock.uptimeMillis()
+        NikaDiag.log("call", "call notification of " + event.packageName)
+      }
+    } catch (e: Throwable) {
+      // skip
+    }
+  }
+
+  /** The call is in the notification: open the shade, look for the button several times, press it. */
+  private fun openShade(service: TalkBackService, names: Set<String>): Boolean {
+    if (!recentCall()) return false
+    val keyguard = service.getSystemService(android.app.KeyguardManager::class.java)
+    // On the lock screen the shade is not opened: there the call is answered with the swipes only.
+    if (keyguard != null && keyguard.isKeyguardLocked) return false
+    callSeenAt = 0L
+    NikaDiag.log("call", "opening the shade")
+    service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+    var tries = 0
+    val poll =
+      object : Runnable {
+        override fun run() {
+          try {
+            tries += 1
+            if (press(service, names)) return
+            if (tries < 6) {
+              handler.postDelayed(this, 500L)
+            } else {
+              NikaDiag.log("call", "shade: no button found")
+              dump(service)
+              service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            }
+          } catch (e: Throwable) {
+            NikaDiag.log("call", "shade failed: $e")
+          }
+        }
+      }
+    handler.postDelayed(poll, 700L)
+    return true
+  }
+
   @JvmStatic
   fun perform(service: TalkBackService) = run(service, ACTION)
 
@@ -53,6 +125,18 @@ object NikaCallActions {
   fun run(service: TalkBackService, mode: String) {
     try {
       val phone = phoneCall(service)
+      if (mode == HANGUP) {
+        if (!press(service, END) && !viberEnd(service)) NikaDiag.log("call", "no end button found")
+        return
+      }
+      if (mode == MIC) {
+        if (!viberById(service, "silentCall") && !press(service, MIC_NAMES)) NikaDiag.log("call", "no microphone button found")
+        return
+      }
+      if (mode == SPEAKER) {
+        if (!viberById(service, "speakerPhone") && !press(service, SPEAKER_NAMES)) NikaDiag.log("call", "no speaker button found")
+        return
+      }
       if (mode == QUICK) {
         if (!viberSwipe(service, 0f, -1f)) NikaDiag.log("call", "quick replies: no Viber call on the screen")
         return
@@ -61,6 +145,7 @@ object NikaCallActions {
         if (press(service, END)) return
         if (viberEnd(service)) return
         if (viberSwipe(service, -1f, 0f)) return
+        if (!phone && openShade(service, END)) return
         if (!phone) {
           NikaDiag.log("call", "no messenger call found")
           dump(service)
@@ -72,6 +157,7 @@ object NikaCallActions {
         if (viberSwipe(service, 1f, 0f)) return
         if (reveal(service)) return
         if (press(service, END)) return
+        if (openShade(service, ANSWER)) return
         NikaDiag.log("call", "no messenger call found")
         dump(service)
       }
@@ -137,31 +223,64 @@ object NikaCallActions {
     return null
   }
 
+  // Variants of the two-finger swipe: gap between the fingers (px), duration (ms), length (share of the width).
+  private val SWIPES =
+    listOf(
+      floatArrayOf(120f, 450f, 0.25f),
+      floatArrayOf(160f, 700f, 0.30f),
+      floatArrayOf(80f, 300f, 0.25f),
+    )
+  private var swipeRun = 0
+
   private fun viberSwipe(service: TalkBackService, dx: Float, dy: Float): Boolean {
-    val root = viberWindowRoot(service) ?: return false
-    val b = Rect()
-    root.getBoundsInScreen(b)
-    val w = b.width().toFloat()
-    val h = b.height().toFloat()
-    val cx = b.left + w * 0.5f
-    val cy = b.top + h * 0.605f
-    val tx = (cx + dx * w * 0.25f).coerceIn(b.left + w * 0.05f, b.left + w * 0.95f)
-    val ty = (cy + dy * h * 0.25f).coerceIn(b.top + h * 0.05f, b.top + h * 0.95f)
-    // The two fingers stand one above the other for a sideways swipe, side by side for a vertical one.
-    val ox = if (dx == 0f) 60f else 0f
-    val oy = if (dx == 0f) 0f else 60f
-    val a = Path()
-    a.moveTo(cx - ox, cy - oy)
-    a.lineTo(tx - ox, ty - oy)
-    val c = Path()
-    c.moveTo(cx + ox, cy + oy)
-    c.lineTo(tx + ox, ty + oy)
-    val g = GestureDescription.Builder()
-    g.addStroke(GestureDescription.StrokeDescription(a, 0L, 450L))
-    g.addStroke(GestureDescription.StrokeDescription(c, 0L, 450L))
-    val ok = com.google.android.accessibility.talkback.nikafocus.NikaV129Actions.dispatchOwn(service, g.build(), null, null)
-    NikaDiag.log("call", "viber: two fingers " + dx + "," + dy + ": " + ok)
+    if (viberWindowRoot(service) == null) return false
+    swipeRun += 1
+    trySwipe(service, dx, dy, 0, swipeRun)
     return true
+  }
+
+  private fun trySwipe(service: TalkBackService, dx: Float, dy: Float, step: Int, run: Int) {
+    try {
+      if (run != swipeRun) return
+      val root = viberWindowRoot(service)
+      if (root == null) {
+        NikaDiag.log("call", "viber: the call screen is gone, swipe " + step + " worked")
+        return
+      }
+      if (step >= SWIPES.size) {
+        NikaDiag.log("call", "viber: the swipe did not help")
+        return
+      }
+      val v = SWIPES[step]
+      val b = Rect()
+      root.getBoundsInScreen(b)
+      val w = b.width().toFloat()
+      val h = b.height().toFloat()
+      val cx = b.left + w * 0.5f
+      val cy = b.top + h * 0.57f
+      // Sideways the swipe must reach the green or the red icon, which stand about 0.35 of the width from the centre.
+      val reach = if (dx != 0f) v[2] + 0.15f else v[2]
+      val tx = (cx + dx * w * reach).coerceIn(b.left + w * 0.05f, b.left + w * 0.95f)
+      val ty = (cy + dy * h * v[2]).coerceIn(b.top + h * 0.05f, b.top + h * 0.95f)
+      // The two fingers stand one above the other for a sideways swipe, side by side for a vertical one.
+      val ox = if (dx == 0f) v[0] / 2f else 0f
+      val oy = if (dx == 0f) 0f else v[0] / 2f
+      val a = Path()
+      a.moveTo(cx - ox, cy - oy)
+      a.lineTo(tx - ox, ty - oy)
+      val c = Path()
+      c.moveTo(cx + ox, cy + oy)
+      c.lineTo(tx + ox, ty + oy)
+      val g = GestureDescription.Builder()
+      g.addStroke(GestureDescription.StrokeDescription(a, 0L, v[1].toLong()))
+      g.addStroke(GestureDescription.StrokeDescription(c, 0L, v[1].toLong()))
+      val ok = com.google.android.accessibility.talkback.nikafocus.NikaV129Actions.dispatchOwn(service, g.build(), null, null)
+      NikaDiag.log("call", "viber: two fingers " + dx + "," + dy + " variant " + step + ": " + ok)
+      // If the call screen is still there a little later, the next variant is tried.
+      handler.postDelayed({ trySwipe(service, dx, dy, step + 1, run) }, v[1].toLong() + 1500L)
+    } catch (e: Throwable) {
+      NikaDiag.log("call", "viber: swipe failed: $e")
+    }
   }
 
   private fun findById(node: AccessibilityNodeInfo, id: String, depth: Int): AccessibilityNodeInfo? {
@@ -174,6 +293,16 @@ object NikaCallActions {
       if (r != null) return r
     }
     return null
+  }
+
+  private fun viberById(service: TalkBackService, id: String): Boolean {
+    for (w in service.windows) {
+      val root = w.root ?: continue
+      if (root.packageName?.toString() != "com.viber.voip") continue
+      val node = findById(root, id, 0) ?: continue
+      return click(service, node)
+    }
+    return false
   }
 
   /** The red button of the Viber call has no name, it is found by its identifier. */

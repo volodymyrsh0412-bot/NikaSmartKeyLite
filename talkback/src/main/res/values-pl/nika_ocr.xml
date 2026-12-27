@@ -7,7 +7,7 @@
     <string name="nika_ocr_nothing">Nie znaleziono tekstu</string>
     <string name="nika_ocr_fail">Nie udało się rozpoznać</string>
     <string name="nika_ocr_noapi">To wymaga Androida 11 lub nowszego</string>
-    <string name="nika_ocr_no_key">Brak klucza Gemini. Dodaj go w ustawieniach tłumacza lub agenta AI.</string>
+    <string name="nika_ocr_no_key">Brak klucza Gemini. Dodaj go w ustawieniach Niki: „Sztuczna inteligencja”, „Klucze AI”</string>
     <string name="nika_ocr_noengine">Rozpoznawania offline nie ma w tej wersji</string>
     <string name="nika_ocr_engine_title">Rozpoznawanie tekstu (OCR) na obrazach</string>
     <string name="nika_dict_silence_title">Cisza przed zatrzymaniem pisania głosem</string>

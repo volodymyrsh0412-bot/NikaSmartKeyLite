@@ -38,20 +38,20 @@ object NikaMacroActions {
   const val REC_CLICK = "nika_macro_rec_click"
   const val REC_STOP = "nika_macro_rec_stop"
   const val REC_HOLD = "nika_macro_rec_hold"
-  const val HOLD_FOCUS = NikaHoldFocus.ACTION
   const val HELP = "nika_help_mode"
+  const val HOLD_FOCUS = NikaHoldFocus.ACTION
 
   class Fixed(val value: String, @StringRes val labelRes: Int)
 
   @JvmField
   val FIXED: List<Fixed> =
     listOf(
+      Fixed(HELP, R.string.nika_act_help),
       Fixed(REC_CLICK, R.string.nika_act_mac_rec),
       Fixed(REC_HOLD, R.string.nika_act_mac_rec_hold),
       Fixed(REC_STOP, R.string.nika_act_mac_stop),
-      Fixed(HELP, R.string.nika_act_help),
-      Fixed(HOLD_FOCUS, R.string.nika_act_hold_focus),
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.ACTION, R.string.nika_act_smart_voice),
+      Fixed(com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.EDIT_ACTION, R.string.nika_act_smart_voice_edit),
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaScreenTargets.GRID, R.string.nika_act_grid),
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaScreenTargets.OCR, R.string.nika_act_ocr_el),
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaScreenTargets.SET_VALUE, R.string.nika_act_set_value),
@@ -64,13 +64,19 @@ object NikaMacroActions {
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaDeleteActions.WORD_FWD, R.string.nika_act_del_word_fwd),
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaSmartEdit.ACTION, R.string.nika_act_smart_edit),
       Fixed(com.google.android.accessibility.talkback.nikafocus.NikaSmartEdit.CLIP_PASTE, R.string.nika_act_clip_paste),
+      Fixed(com.google.android.accessibility.talkback.nikafocus.NikaSmartEdit.CLEAR_FIELD, R.string.nika_act_clear_field),
+      Fixed(HOLD_FOCUS, R.string.nika_act_hold_focus),
     )
 
+  /** Actions for calls: they have their own group in the list, they are not macros. */
   @JvmField
   val CALLS: List<Fixed> = listOf(
       Fixed(NikaCallActions.ACTION, R.string.nika_act_call),
       Fixed(NikaCallActions.DECLINE, R.string.nika_act_call_decline),
       Fixed(NikaCallActions.QUICK, R.string.nika_act_call_quick),
+      Fixed(NikaCallActions.HANGUP, R.string.nika_act_call_hangup),
+      Fixed(NikaCallActions.MIC, R.string.nika_act_call_mic),
+      Fixed(NikaCallActions.SPEAKER, R.string.nika_act_call_speaker),
     )
 
   private val handler = Handler(Looper.getMainLooper())
@@ -85,11 +91,15 @@ object NikaMacroActions {
 
   @JvmStatic
   fun isAction(value: String?): Boolean =
-    value != null && (value.startsWith(PREFIX) || (FIXED + CALLS).any { it.value == value } || NikaVoiceCmds.isCmdAction(value) || NikaSkGestures.isAction(value))
+    value != null && (NikaSkGestures.isAction(value) || NikaMediaActions.isAction(value) || NikaOpenApps.isAction(value) || NikaScriptCmds.isAction(value) || com.google.android.accessibility.talkback.nikafocus.NikaSpeechTweaks.isAction(value) || value.startsWith(PREFIX) || (FIXED + CALLS).any { it.value == value } || NikaVoiceCmds.isCmdAction(value))
 
   @JvmStatic
   fun label(context: Context, value: String?): String? {
     if (value == null) return null
+    NikaMediaActions.label(context, value)?.let { return it }
+    NikaOpenApps.label(context, value)?.let { return it }
+    NikaScriptCmds.label(context, value)?.let { return it }
+    com.google.android.accessibility.talkback.nikafocus.NikaSpeechTweaks.label(context, value)?.let { return it }
     NikaVoiceCmds.cmdLabel(context, value)?.let { return it }
     NikaSkGestures.label(context, value)?.let { return it }
     (FIXED + CALLS).firstOrNull { it.value == value }?.let { return context.getString(it.labelRes) }
@@ -104,7 +114,8 @@ object NikaMacroActions {
         // Version 93: the new actions of version 92 also need the activation.
         value == com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.ACTION ||
         com.google.android.accessibility.talkback.nikafocus.NikaScreenTargets.isAction(value) ||
-        com.google.android.accessibility.talkback.nikafocus.NikaDeleteActions.isAction(value) ||
+        NikaScriptCmds.isAction(value) || NikaOpenApps.isAction(value) ||
+      com.google.android.accessibility.talkback.nikafocus.NikaDeleteActions.isAction(value) ||
         com.google.android.accessibility.talkback.nikafocus.NikaSmartEdit.isAction(value)) && com.google.android.accessibility.talkback.preference.base.NikaLicenseReminder.deny(service)) return true // nika-lic-1
     try {
       when {
@@ -116,14 +127,18 @@ object NikaMacroActions {
         }
         value == HELP -> NikaHelpMode.toggle(service)
         value == NikaCallActions.ACTION -> NikaCallActions.perform(service)
-        value == NikaCallActions.DECLINE || value == NikaCallActions.QUICK -> NikaCallActions.run(service, value)
-        value == HOLD_FOCUS -> NikaHoldFocus.toggle(service)
-        value == com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.ACTION -> com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.perform(service)
+        CALLS.any { it.value == value } -> NikaCallActions.run(service, value)
+        com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.isAction(value) -> com.google.android.accessibility.talkback.nikafocus.NikaSmartVoice.performValue(service, value)
         com.google.android.accessibility.talkback.nikafocus.NikaScreenTargets.isAction(value) -> com.google.android.accessibility.talkback.nikafocus.NikaScreenTargets.perform(service, value)
         com.google.android.accessibility.talkback.nikafocus.NikaDeleteActions.isAction(value) -> com.google.android.accessibility.talkback.nikafocus.NikaDeleteActions.perform(service, value)
         com.google.android.accessibility.talkback.nikafocus.NikaSmartEdit.isAction(value) -> com.google.android.accessibility.talkback.nikafocus.NikaSmartEdit.perform(service, value)
+        value == HOLD_FOCUS -> NikaHoldFocus.toggle(service)
         NikaVoiceCmds.isCmdAction(value) -> NikaVoiceCmds.performCmd(service, value)
         NikaSkGestures.isAction(value) -> NikaSkGestures.perform(service, value)
+        com.google.android.accessibility.talkback.nikafocus.NikaSpeechTweaks.isAction(value) -> com.google.android.accessibility.talkback.nikafocus.NikaSpeechTweaks.perform(service, value)
+        NikaScriptCmds.isAction(value) -> NikaScriptCmds.perform(service, value)
+        NikaMediaActions.isAction(value) -> NikaMediaActions.perform(service, value)
+        NikaOpenApps.isAction(value) -> NikaOpenApps.perform(service, value)
         value.startsWith(PREFIX) -> start(service, value.removePrefix(PREFIX))
         else -> return false
       }
@@ -373,11 +388,11 @@ object NikaMacroActions {
         }
         NikaMacros.WAIT -> next(step.n.coerceIn(0, 60) * 1000L)
         NikaMacros.SAY -> {
-          say(service, NikaMacroVars.expand(service, step.a))
+          say(service, step.a)
           next(900L)
         }
         NikaMacros.TYPE -> {
-          typeText(service, NikaMacroVars.expand(service, step.a))
+          typeText(service, step.a)
           next()
         }
         NikaMacros.APP -> {

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SmartKey 123 -->
+<resources>
+    <string name="nika_combo_u1">Własna para 1</string>
+    <string name="nika_combo_u2">Własna para 2</string>
+    <string name="nika_combo_u3">Własna para 3</string>
+    <string name="nika_combo_key_a">Pierwszy klawisz</string>
+    <string name="nika_combo_key_b">Drugi klawisz</string>
+    <string name="nika_combo_user_note">Sam wybierasz dwa klawisze i działanie, które wykonują po naciśnięciu ich razem. Nie wszystkie telefony rozróżniają dwa klawisze naraz; jeśli nie działa, spróbuj innych dwóch klawiszy.</string>
+    <string name="nika_adapt_file">Przerób skrypt z pliku</string>
+    <string name="nika_adapt_file_summary">Wybierz plik skryptu z innego czytnika ekranu lub narzędzia. Agent AI przepisze go na wtyczkę Niki i zaproponuje instalację</string>
+    <string name="nika_mic_release_focus_title">Zwalniaj dźwięk podczas wpisywania głosowego</string>
+    <string name="nika_mic_release_focus_summary">Gdy włącza się mikrofon (na przykład pisanie głosowe Gboard), Nika przestaje trzymać fokus dźwięku, aby rozpoznawanie zaczynało się od razu. Włącz, jeśli wpisywanie głosowe piknie dwa razy lub gubi pierwsze słowa. Domyślnie wyłączone</string>
+    <string-array name="nika_combo_keys_entries">
+        <item>Nie wybrano</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>0</item>
+        <item>Gwiazdka (*)</item>
+        <item>Krzyżyk (#)</item>
+        <item>Strzałka w górę</item>
+        <item>Strzałka w dół</item>
+        <item>Strzałka w lewo</item>
+        <item>Strzałka w prawo</item>
+        <item>Połączenie (zielony)</item>
+        <item>Rozłączenie (czerwony)</item>
+        <item>Menu</item>
+    </string-array>
+</resources>

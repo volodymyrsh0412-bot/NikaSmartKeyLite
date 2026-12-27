@@ -86,7 +86,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                   : PromptStyle.ON_DEVICE;
             },
             (postData, callback) -> {
-              requestPerformer.performRequest(url(), apiKey(), postData, callback);
+              requestPerformer.performRequest(urls(), apiKey(), postData, callback);
               return kotlin.Unit.INSTANCE;
             },
             failure -> failure.userMessage(context));
@@ -98,12 +98,29 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
    * a key entered in settings works at once.
    */
   private String apiKey() {
-    return GeminiApiKey.effectiveKey(prefs, builtInApiKey);
+    // Nika 843: Gemini is used for pictures only when it is marked for them in "AI keys".
+    String key =
+        com.google.android.accessibility.talkback.ask.NikaAiKeys.pick(
+            context, "gemini", com.google.android.accessibility.talkback.ask.NikaAiKeys.VISION);
+    return key.isEmpty() ? GeminiApiKey.clean(builtInApiKey) : key;
   }
 
   /** Looked up for each request, so that a model entered in settings is used at once. */
   private String url() {
     return GEMINI_URL + GeminiConfiguration.getGeminiModel(context) + GEMINI_URL_NO_PARAM;
+  }
+
+  /**
+   * Nika: the model chosen in settings first, then the fallback models, so that when Google
+   * overloads one model (HTTP 503) Nika can ask the next one.
+   */
+  private java.util.List<String> urls() {
+    java.util.List<String> list = new java.util.ArrayList<>();
+    list.add(url());
+    for (String model : GeminiConfiguration.getGeminiFallbackModels(context)) {
+      list.add(GEMINI_URL + model + GEMINI_URL_NO_PARAM);
+    }
+    return list;
   }
 
   private boolean isSupported() {
@@ -168,7 +185,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
           DataFieldUtils.createPostDataJson(prefixPrompt + text, encodedImage, safetySettings);
 
       requestPerformer.performRequest(
-          url(),
+          urls(),
           apiKey(),
           postData,
           new GeminiRestResponseCallback() {

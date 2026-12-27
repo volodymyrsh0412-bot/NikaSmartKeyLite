@@ -27,6 +27,7 @@ import android.util.AttributeSet;
 import androidx.annotation.IntDef;
 import androidx.annotation.Nullable;
 import com.google.android.accessibility.material.preference.AccessibilitySuiteDialogPreference;
+import com.google.android.accessibility.talkback.nikafocus.NikaActionGroups;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.actor.GestureReporter;
 import com.google.android.accessibility.talkback.actor.ImageCaptioner;
@@ -114,7 +115,7 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
 
   /** Returns all supported actions. */
   public ActionItem[] getActionItems() {
-    // SmartKey 122: the older descriptions are offered only where one of them is chosen already.
+    // Nika 844: the older descriptions are offered only where one of them is chosen already.
     String nikaNow = getCurrentValue();
     return items.stream()
         .filter(i -> !com.google.android.accessibility.talkback.nikafocus.NikaDescribe.isOld(i.value) || TextUtils.equals(i.value, nikaNow))
@@ -183,25 +184,67 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     for (NavigationGestureActions.Category category : NavigationGestureActions.CATEGORIES) {
       addActionItemsToList(builder, createNavigationCategory(category));
     }
-    addActionItemsToList(builder, createNikaSkNavCategory());
-    addActionItemsToList(builder, createNikaSkKindCategory(R.string.nika_sk105_cat_edit, com.google.android.accessibility.talkback.macros.NikaSkGestures.KIND_EDIT));
-    addActionItemsToList(builder, createNikaSkKindCategory(R.string.nika_sk105_cat_voice, com.google.android.accessibility.talkback.macros.NikaSkGestures.KIND_VOICE));
+    // Nika 847: every action is in the group where it is looked for.
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.VERTICAL));
+    addActionItemsToList(builder, createNikaVoiceCmdCategory());
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.AI));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.TEXT));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.CALLS));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.NOTIFICATIONS));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.APPS));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.SHARE));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.PHONE));
+    addActionItemsToList(builder, createNikaGroup(NikaActionGroups.FOCUS));
+    addActionItemsToList(builder, createNikaMediaCategory());
     addActionItemsToList(builder, createNikaSkSwipeCategory());
     addActionItemsToList(builder, createNikaClockCategory());
+    if (!com.google.android.accessibility.talkback.ask.NikaAskActions.PICKER.isEmpty()) {
+      addActionItemsToList(builder, createNikaAskCategory());
+    }
     addActionItemsToList(builder, createNikaMacroCategory());
-    addActionItemsToList(builder, createNikaVoiceCmdCategory());
-    addActionItemsToList(builder, createNikaCallCategory());
-    addActionItemsToList(builder, createNikaFocusCategory());
-    addActionItemsToList(builder, createNikaExtraCategory());
     addActionItemsToList(builder, createNikaTranslatorCategory());
+    addActionItemsToList(builder, createNikaMyMenusCategory());
     addActionItemsToList(builder, createSystemActions());
     addActionItemsToList(builder, createReadingControl());
     addActionItemsToList(builder, createMenuControl());
     addActionItemsToList(builder, createTextEditing());
     addActionItemsToList(builder, createSpecialFeatures());
+    addActionItemsToList(builder, createNikaOpenAppCategory());
+    addActionItemsToList(builder, createNikaScriptCategory());
     items = builder.build();
   }
 
+  // Version 170: every app with an icon, to open it with a gesture or a key.
+  private ImmutableList<ActionItem> createNikaOpenAppCategory() {
+    ImmutableList.Builder<ActionItem> builder =
+        createActionListBuilder(R.string.nika_v170_cat_apps, 0, 0);
+    Resources resources = getContext().getResources();
+    for (com.google.android.accessibility.talkback.macros.NikaOpenApps.App app :
+        com.google.android.accessibility.talkback.macros.NikaOpenApps.apps(getContext())) {
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.nika_v170_open, app.getLabel()),
+              com.google.android.accessibility.talkback.macros.NikaOpenApps.valueOf(app.getPkg()),
+              TYPE_ACTION_ITEM));
+    }
+    return builder.build();
+  }
+  // Version 185: the commands of the scripts that run now, to start them with a gesture or a key.
+  private ImmutableList<ActionItem> createNikaScriptCategory() {
+    ImmutableList.Builder<ActionItem> builder =
+        createActionListBuilder(R.string.nika_v185_cat_scripts, 0, 0);
+    Resources resources = getContext().getResources();
+    for (com.google.android.accessibility.talkback.macros.NikaScriptCmds.Cmd cmd :
+        com.google.android.accessibility.talkback.macros.NikaScriptCmds.commands()) {
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.nika_v185_item, cmd.getScriptName(), cmd.getTitle()),
+              com.google.android.accessibility.talkback.macros.NikaScriptCmds.valueOf(
+                  cmd.getScriptId(), cmd.getCommandId()),
+              TYPE_ACTION_ITEM));
+    }
+    return builder.build();
+  }
   private static void addActionItemsToList(
       ImmutableList.Builder<ActionItem> builder, ImmutableList<ActionItem> items) {
     // Skips if only has title without any items.
@@ -290,19 +333,31 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     return builder.build();
   }
 
-  // Version 104 (SmartKey): the vertical navigation in its own category; the two-finger swipes and all apps.
-  private ImmutableList<ActionItem> createNikaSkNavCategory() {
-    ImmutableList.Builder<ActionItem> builder = createActionListBuilder(R.string.nika_sk104_nav_category, 0, 0);
-    Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.macros.NikaMacroActions.Fixed fixed : com.google.android.accessibility.talkback.macros.NikaMacroActions.FIXED) {
-      if (!com.google.android.accessibility.talkback.macros.NikaSkGestures.isNav(fixed.getValue())) {
-        continue;
-      }
-      builder.add(new ActionItem(resources.getString(fixed.getLabelRes()), fixed.getValue(), TYPE_ACTION_ITEM));
+  /** Nika 847: a group of {@link NikaActionGroups}. */
+  private ImmutableList<ActionItem> createNikaGroup(int group) {
+    ImmutableList.Builder<ActionItem> builder = createActionListBuilder(NikaActionGroups.titleRes(group), 0, 0);
+    for (String[] item : NikaActionGroups.items(getContext(), group)) {
+      builder.add(new ActionItem(item[1], item[0], TYPE_ACTION_ITEM));
     }
     return builder.build();
   }
 
+  private ImmutableList<ActionItem> createNikaAskCategory() {
+    ImmutableList.Builder<ActionItem> builder =
+        createActionListBuilder(R.string.nika_ask_category, 0, 0);
+    Resources resources = getContext().getResources();
+    for (com.google.android.accessibility.talkback.ask.NikaAskActions.Action action : com.google.android.accessibility.talkback.ask.NikaAskActions.PICKER) {
+      if (!com.google.android.accessibility.talkback.ask.NikaAskActions.offered(getContext(), action.getValue())) {
+        continue;
+      }
+      builder.add(
+          new ActionItem(
+              resources.getString(action.getLabelRes()), action.getValue(), TYPE_ACTION_ITEM));
+    }
+    return builder.build();
+  }
+
+  /** Version 104 (SmartKey): the two-finger swipes and all apps. */
   private ImmutableList<ActionItem> createNikaSkSwipeCategory() {
     ImmutableList.Builder<ActionItem> builder = createActionListBuilder(R.string.nika_sk104_sw_category, 0, 0);
     Resources resources = getContext().getResources();
@@ -312,15 +367,14 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     return builder.build();
   }
 
-  // Version 105 (SmartKey): the actions of the list FIXED that are not macros, by their kind.
-  private ImmutableList<ActionItem> createNikaSkKindCategory(int titleRes, int kind) {
-    ImmutableList.Builder<ActionItem> builder = createActionListBuilder(titleRes, 0, 0);
+  private ImmutableList<ActionItem> createNikaMediaCategory() {
+    ImmutableList.Builder<ActionItem> builder =
+        createActionListBuilder(R.string.nika_media_category, 0, 0);
     Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.macros.NikaMacroActions.Fixed fixed : com.google.android.accessibility.talkback.macros.NikaMacroActions.FIXED) {
-      if (com.google.android.accessibility.talkback.macros.NikaSkGestures.kind(fixed.getValue()) != kind) {
-        continue;
-      }
-      builder.add(new ActionItem(resources.getString(fixed.getLabelRes()), fixed.getValue(), TYPE_ACTION_ITEM));
+    for (com.google.android.accessibility.talkback.macros.NikaMediaActions.Action action : com.google.android.accessibility.talkback.macros.NikaMediaActions.ACTIONS) {
+      builder.add(
+          new ActionItem(
+              resources.getString(action.getLabelRes()), action.getValue(), TYPE_ACTION_ITEM));
     }
     return builder.build();
   }
@@ -337,22 +391,13 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     return builder.build();
   }
 
-  private ImmutableList<ActionItem> createNikaCallCategory() {
-    ImmutableList.Builder<ActionItem> builder =
-        createActionListBuilder(R.string.nika_call_category, 0, 0);
-    Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.macros.NikaMacroActions.Fixed fixed : com.google.android.accessibility.talkback.macros.NikaMacroActions.CALLS) {
-      builder.add(
-          new ActionItem(
-              resources.getString(fixed.getLabelRes()), fixed.getValue(), TYPE_ACTION_ITEM));
-    }
-    return builder.build();
-  }
-
   private ImmutableList<ActionItem> createNikaVoiceCmdCategory() {
     ImmutableList.Builder<ActionItem> builder =
         createActionListBuilder(R.string.nika_vc_category, 0, 0);
     Resources resources = getContext().getResources();
+    for (String[] item : NikaActionGroups.items(getContext(), NikaActionGroups.VOICE)) {
+      builder.add(new ActionItem(item[1], item[0], TYPE_ACTION_ITEM));
+    }
     for (com.google.android.accessibility.talkback.macros.NikaVoiceCmds.Cmd cmd : com.google.android.accessibility.talkback.macros.NikaVoiceCmds.load(getContext())) {
       builder.add(
           new ActionItem(
@@ -368,7 +413,7 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
         createActionListBuilder(R.string.nika_mac_category, 0, 0);
     Resources resources = getContext().getResources();
     for (com.google.android.accessibility.talkback.macros.NikaMacroActions.Fixed fixed : com.google.android.accessibility.talkback.macros.NikaMacroActions.FIXED) {
-      if (com.google.android.accessibility.talkback.macros.NikaSkGestures.isMoved(fixed.getValue())) {
+      if (NikaActionGroups.groupOf(fixed.getValue()) != 0) {
         continue;
       }
       builder.add(
@@ -381,36 +426,6 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               resources.getString(R.string.nika_mac_prefix, macro.getName()),
               com.google.android.accessibility.talkback.macros.NikaMacroActions.actionOf(macro.getId()),
               TYPE_ACTION_ITEM));
-    }
-    return builder.build();
-  }
-
-  private ImmutableList<ActionItem> createNikaExtraCategory() {
-    ImmutableList.Builder<ActionItem> builder =
-        createActionListBuilder(R.string.nika_extra_category, 0, 0);
-    Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.Action action : com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.shown(getContext())) {
-      if (!com.google.android.accessibility.talkback.nikafocus.NikaExtraActions.isExtra(action.getValue())) {
-        continue;
-      }
-      builder.add(
-          new ActionItem(
-              resources.getString(action.getLabelRes()), action.getValue(), TYPE_ACTION_ITEM));
-    }
-    return builder.build();
-  }
-
-  private ImmutableList<ActionItem> createNikaFocusCategory() {
-    ImmutableList.Builder<ActionItem> builder =
-        createActionListBuilder(R.string.nika_focus_category, 0, 0);
-    Resources resources = getContext().getResources();
-    for (com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.Action action : com.google.android.accessibility.talkback.nikafocus.NikaFocusActions.shown(getContext())) {
-      if (com.google.android.accessibility.talkback.nikafocus.NikaExtraActions.isExtra(action.getValue())) {
-        continue;
-      }
-      builder.add(
-          new ActionItem(
-              resources.getString(action.getLabelRes()), action.getValue(), TYPE_ACTION_ITEM));
     }
     return builder.build();
   }
@@ -437,6 +452,54 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               resources.getString(action.getLabelRes()), action.getValue(), TYPE_ACTION_ITEM));
     }
     return builder.build();
+  }
+
+  /** Version 174: the menus of the person are actions. */
+  private ImmutableList<ActionItem> createNikaMyMenusCategory() {
+    ImmutableList.Builder<ActionItem> builder =
+        createActionListBuilder(R.string.nika_mm_category, 0, 0);
+    for (com.google.android.accessibility.talkback.macros.NikaMyMenus.Menu menu : com.google.android.accessibility.talkback.macros.NikaMyMenus.load(getContext())) {
+      builder.add(new ActionItem(menu.getName(), com.google.android.accessibility.talkback.macros.NikaMyMenus.actionOf(menu.getId()), TYPE_ACTION_ITEM));
+    }
+    return builder.build();
+  }
+
+  /** Version 176: all actions of the list as {category, value, text}. */
+  public static java.util.List<String[]> nikaActionGroups(Context context) {
+    java.util.ArrayList<String[]> result = new java.util.ArrayList<>();
+    GestureListPreference pref = new GestureListPreference(context, null);
+    String category = "";
+    String unassigned = context.getString(R.string.shortcut_value_unassigned);
+    for (ActionItem item : pref.items) {
+      if (item.viewType == TYPE_TITLE) {
+        category = item.text;
+        continue;
+      }
+      if (item.value == null || item.value.isEmpty() || item.value.equals(unassigned) || item.value.startsWith("nika_menu:") || com.google.android.accessibility.talkback.nikafocus.NikaDescribe.isOld(item.value)) {
+        continue;
+      }
+      result.add(new String[] {category, item.value, item.text});
+    }
+    return result;
+  }
+
+  /** Version 174: all actions of the list as {value, text}; the text has the name of the category. */
+  public static java.util.List<String[]> nikaActionList(Context context) {
+    java.util.ArrayList<String[]> result = new java.util.ArrayList<>();
+    GestureListPreference pref = new GestureListPreference(context, null);
+    String category = "";
+    String unassigned = context.getString(R.string.shortcut_value_unassigned);
+    for (ActionItem item : pref.items) {
+      if (item.viewType == TYPE_TITLE) {
+        category = item.text;
+        continue;
+      }
+      if (item.value == null || item.value.isEmpty() || item.value.equals(unassigned) || item.value.startsWith("nika_menu:") || com.google.android.accessibility.talkback.nikafocus.NikaDescribe.isOld(item.value)) {
+        continue;
+      }
+      result.add(new String[] {item.value, category.isEmpty() ? item.text : category + ": " + item.text});
+    }
+    return result;
   }
 
   private ImmutableList<ActionItem> createSystemActions() {
@@ -756,6 +819,10 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               TYPE_ACTION_ITEM));
     }
 
+    // nika-speech-group
+    builder.add(new ActionItem(resources.getString(R.string.nika_act_speech_vol_up), "nika_speech_vol_up", TYPE_ACTION_ITEM));
+    builder.add(new ActionItem(resources.getString(R.string.nika_act_speech_vol_down), "nika_speech_vol_down", TYPE_ACTION_ITEM));
+    builder.add(new ActionItem(resources.getString(R.string.nika_act_reset_speech), "nika_reset_speech", TYPE_ACTION_ITEM));
     if (FeatureFlagReader.enableSpeechPitchKeyboard(getContext())) {
       builder
           .add(

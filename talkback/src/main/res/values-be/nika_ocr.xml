@@ -7,7 +7,7 @@
     <string name="nika_ocr_nothing">Тэксту не знойдзена</string>
     <string name="nika_ocr_fail">Не ўдалося распазнаць</string>
     <string name="nika_ocr_noapi">Для гэтага патрэбны Android 11 або навейшы</string>
-    <string name="nika_ocr_no_key">Няма ключа Gemini. Дадайце яго ў наладах перакладчыка або ШІ-агента.</string>
+    <string name="nika_ocr_no_key">Няма ключа Gemini. Дадайце яго ў наладах Нікі: «Штучны інтэлект», «Ключы ШІ»</string>
     <string name="nika_ocr_noengine">Афлайн-распазнавання няма ў гэтай зборцы</string>
     <string name="nika_ocr_engine_title">Распазнаванне тэксту (OCR) на малюнках</string>
     <string name="nika_dict_silence_title">Цішыня перад спыненнем галасавога ўводу</string>

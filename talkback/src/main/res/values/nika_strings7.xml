@@ -3,7 +3,7 @@
     <string name="nika_ai_title">Artificial intelligence</string>
     <string name="nika_ai_summary">Nika AI agent</string>
     <string name="nika_ai_agent_title">Nika AI (agent)</string>
-    <string name="nika_ai_agent_summary">Tasks by voice and text, service keys, gestures</string>
+    <string name="nika_ai_agent_summary">Tasks by voice and text, gestures</string>
     <string name="nika_mac_title">Macros</string>
     <string name="nika_mac_summary">Your own sets of steps for gestures and keys</string>
     <string name="nika_mac_add">Add a macro</string>

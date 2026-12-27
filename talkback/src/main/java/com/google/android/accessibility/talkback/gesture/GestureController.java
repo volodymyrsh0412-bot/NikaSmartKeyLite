@@ -280,7 +280,7 @@ public class GestureController {
       analytics.onShortcutActionEvent(actionEvent);
     }
 
-    maybeInterruptAllFeedback(action);
+    maybeInterruptAllFeedback(action);
     if (com.google.android.accessibility.talkback.nikafocus.NikaV129Actions.isLocked()
         && (action.equals(service.getString(R.string.shortcut_value_next))
             || action.equals(service.getString(R.string.shortcut_value_previous)))) {
@@ -288,7 +288,11 @@ public class GestureController {
           service, action.equals(service.getString(R.string.shortcut_value_next)));
       return;
     }
-    // Version 104 (SmartKey): "All apps" opens the list of Nika Launcher when it is the home app.
+    // Nika 840: while Nika goes through the list of emoji, the swipes and the double tap are for the list.
+    if (com.google.android.accessibility.talkback.nikafocus.NikaSignPicker.onAction(service, action)) {
+      return;
+    }
+    // Version 169: "All apps" opens the list of Nika Launcher when it is the home app.
     if (action.equals(service.getString(R.string.shortcut_value_all_apps))
         && com.google.android.accessibility.talkback.macros.NikaSkGestures.openLauncherApps(service)) {
       return;
@@ -304,6 +308,8 @@ public class GestureController {
               gestureShortcutMapping.switchGestureSet(/* isNext= */ true)));
     } else if (action.equals(service.getString(R.string.shortcut_value_split_typing))) {
       accessibilityFocusInterpreter.performSplitTap(EVENT_ID_UNTRACKED);
+    } else if (com.google.android.accessibility.talkback.macros.NikaMyMenus.isAction(action)) {
+      result = com.google.android.accessibility.talkback.macros.NikaMyMenus.perform(service, action);
     } else if (action.equals(service.getString(R.string.shortcut_value_unassigned))) {
       // Do Nothing
     } else if ((action.equals(service.getString(R.string.shortcut_value_previous))
@@ -345,6 +351,8 @@ public class GestureController {
       result = com.google.android.accessibility.talkback.translate.NikaTranslatorActions.perform(service, action);
     } else if (com.google.android.accessibility.talkback.clock.NikaClockActions.isAction(action)) {
       result = com.google.android.accessibility.talkback.clock.NikaClockActions.perform(service, action);
+    } else if (com.google.android.accessibility.talkback.ask.NikaAskActions.isAction(action)) {
+      result = com.google.android.accessibility.talkback.ask.NikaAskActions.perform(service, action);
     } else if (NavigationGestureActions.isAction(action)) {
       result =
           NavigationGestureActions.perform(
@@ -863,9 +871,19 @@ public class GestureController {
         gestureId,
         GestureShortcutMapping.getGestureString(service, gestureId),
         action);
+    String commonAction = action;
     action = com.google.android.accessibility.talkback.gesture.NikaAppGestures.override(service, gestureId, action);
+    // Nika: "Order of gestures". When gestures for apps come first, a gesture that has its own
+    // action in the open app is not offered to scripts.
+    boolean appGestureWins =
+        !java.util.Objects.equals(commonAction, action)
+            && "app_first"
+                .equals(
+                    SharedPreferencesUtils.getSharedPreferences(service)
+                        .getString("nika_gesture_order", "scripts_first"));
     String fallbackAction = action;
-    if (!turnsScriptsOff(action)
+    if (!appGestureWins
+        && !turnsScriptsOff(action)
         && Scripts.onGesture(gestureId, () -> performAction(fallbackAction, eventId))) {
       return;
     }

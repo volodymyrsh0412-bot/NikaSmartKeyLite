@@ -4,7 +4,7 @@
 export const manifest = {
   "id": "ai-agent",
   "name": "Nika AI",
-  "version": "2.1",
+  "version": "2.9",
   "author": "Nika",
   "description": "Виконує задачу на телефоні: ШІ читає екран і по одній дії натискає, вводить текст, прокручує й відкриває програми. Перед кожною дією питає підтвердження. Працює з Claude, Gemini, GPT, Grok, DeepSeek, Mistral, Groq, OpenRouter, власним сервісом і Vivo. Потрібен ключ вибраного сервісу.",
   "permissions": [
@@ -39,6 +39,21 @@ export const manifest = {
     {
       "id": "createPlugin",
       "title": "Створити плагін з опису",
+      "menu": true
+    },
+    {
+      "id": "adaptFile",
+      "title": "Переробити скрипт з файлу або буфера",
+      "menu": true
+    },
+    {
+      "id": "cancelPlugin",
+      "title": "Скасувати створення плагіна",
+      "menu": true
+    },
+    {
+      "id": "shareScreenshot",
+      "title": "Поділитися знімком екрана",
       "menu": true
     }
   ],
@@ -92,6 +107,59 @@ export const manifest = {
         {
           "value": "local",
           "label": "На телефоні, без інтернету (Gemma з «Автоматичних описів»)"
+        }
+      ]
+    },
+    {
+      "key": "pluginProvider",
+      "type": "list",
+      "title": "ШІ для створення плагінів",
+      "default": "same",
+      "summary": "Окремо від агента. Наприклад, агент працює на телефоні без інтернету, а плагіни пише GPT чи Gemini з вашим ключем. Ключі вписуються в «Ключах ШІ»",
+      "options": [
+        {
+          "value": "same",
+          "label": "Той самий, що в агента"
+        },
+        {
+          "value": "local",
+          "label": "На телефоні, без інтернету (Gemma)"
+        },
+        {
+          "value": "claude",
+          "label": "Claude (Anthropic)"
+        },
+        {
+          "value": "gemini",
+          "label": "Gemini (Google)"
+        },
+        {
+          "value": "openai",
+          "label": "GPT (OpenAI)"
+        },
+        {
+          "value": "grok",
+          "label": "Grok (xAI)"
+        },
+        {
+          "value": "deepseek",
+          "label": "DeepSeek"
+        },
+        {
+          "value": "mistral",
+          "label": "Mistral"
+        },
+        {
+          "value": "groq",
+          "label": "Groq"
+        },
+        {
+          "value": "openrouter",
+          "label": "OpenRouter"
+        },
+        {
+          "value": "custom",
+          "label": "Свій сервіс (сумісний з OpenAI)"
         }
       ]
     },
@@ -278,6 +346,8 @@ const PROVIDER_NAMES = {
   claude: 'Claude', gemini: 'Gemini', openai: 'GPT', grok: 'Grok', deepseek: 'DeepSeek',
   mistral: 'Mistral', groq: 'Groq', openrouter: 'OpenRouter', custom: 'свій сервіс', vivo: 'Vivo', local: 'модель на телефоні',
 };
+// OpenAI вимкнула ці моделі 11 грудня 2026.
+const DEAD_GPT = ['gpt-5', 'gpt-5-mini', 'gpt-5-nano'];
 const DEFAULT_MODELS = {
   claude: 'claude-sonnet-5-5', gemini: 'gemini-3.8-flash', openai: 'gpt-6-luna', grok: 'grok-4',
   deepseek: 'deepseek-chat', mistral: 'mistral-large-latest', groq: 'llama-3.3-70b-versatile',
@@ -294,6 +364,7 @@ const OPENAI_BASES = {
 };
 
 const REQUEST_TIMEOUT_MS = 60000;
+const LONG_TIMEOUT_MS = 170000;
 const MAX_NODES = 400;          // Ніка пам'ятає лише 500 останніх елементів екрана
 const MAX_NODES_VIVO = 220;
 const MAX_NODES_LOCAL = 120;  // a small model on the phone reads a shorter screen list
@@ -320,7 +391,9 @@ const KNOWN_APPS = {
 };
 
 const setting = (key, fallback) => {
-  const value = backtalk.settings.get(key);
+  let value = backtalk.settings.get(key);
+  // Version 845: a name of a model or an address may come with a line break from the clipboard.
+  if (typeof value === 'string') value = value.trim();
   return value === undefined || value === null || value === '' ? fallback : value;
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -540,25 +613,28 @@ function nonce(length) {
   return out;
 }
 
-async function httpJson(url, options, what) {
+async function httpJson(url, options, what, most = 3) {
   let response = null;
   let raw = '';
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+  // Version 836: a whole plugin is written longer than a short answer.
+  const long = tokenBoost;
+  for (let attempt = 1; attempt <= most; attempt += 1) {
     try {
-      response = await fetch(url, Object.assign({ timeout: REQUEST_TIMEOUT_MS }, options));
+      response = await fetch(url, Object.assign({ timeout: long ? LONG_TIMEOUT_MS : REQUEST_TIMEOUT_MS }, options));
       raw = await response.text();
     } catch (e) {
-      if (attempt === 3) throw new Error(what + ': немає зв’язку (' + (e && e.message ? e.message : e) + ')');
+      if (attempt === 3 || (long && attempt === 2)) throw new Error(what + ': немає зв’язку (' + (e && e.message ? e.message : e) + ')');
       await sleep(1500 * attempt);
       continue;
     }
     if (response.status === 429 || response.status >= 500) {
-      if (attempt === 3) break;
+      if (attempt >= most) break;
       await sleep(2000 * attempt);
       continue;
     }
     break;
   }
+  if (response === null) throw new Error(what + ': немає зв\u2019язку');
   let parsed = null;
   try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
   if (!response.ok) {
@@ -566,10 +642,25 @@ async function httpJson(url, options, what) {
     if (parsed && parsed.error) detail = typeof parsed.error === 'string' ? parsed.error : (parsed.error.message || JSON.stringify(parsed.error));
     else if (parsed && parsed.msg) detail = parsed.msg;
     else detail = clip(raw, 200);
-    throw new Error(what + ': помилка ' + response.status + '. ' + clip(detail, 300));
+    const failed = new Error(what + ': помилка ' + response.status + '. ' + clip(detail, 300));
+    failed.status = response.status;
+    throw failed;
   }
   if (parsed === null) throw new Error(what + ': відповідь не схожа на JSON. ' + clip(raw, 200));
   return parsed;
+}
+
+const GEMINI_SPARE = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+function geminiAsk(model, key, system, user, most) {
+  return httpJson('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { temperature: 0, responseMimeType: 'application/json' },
+    }),
+  }, 'Gemini', most);
 }
 
 const PROVIDERS = {
@@ -600,15 +691,21 @@ const PROVIDERS = {
     const key = setting('geminiKey', '');
     if (!key) throw new Error('Не вказано ключ Gemini');
     const model = setting('geminiModel', DEFAULT_MODELS.gemini);
-    const data = await httpJson('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json' },
-      }),
-    }, 'Gemini');
+    // Version 846: a busy model (503) or its limit (429) says nothing about the others: the next ones are asked, once each.
+    const models = [model].concat(GEMINI_SPARE.filter((m) => m !== model));
+    let data = null;
+    let first = null;
+    for (const m of models) {
+      try {
+        data = await geminiAsk(m, key, system, user, first === null ? 3 : 1);
+        break;
+      } catch (e) {
+        if (first === null) first = e;
+        const code = (first && first.status) || 0;
+        if (code !== 429 && code < 500) break;
+      }
+    }
+    if (data === null) throw first;
     const candidate = (data.candidates || [])[0];
     if (!candidate || !candidate.content) throw new Error('Gemini не дав відповіді' + (data.promptFeedback ? ': ' + JSON.stringify(data.promptFeedback) : ''));
     return (candidate.content.parts || []).map((p) => p.text || '').join('\n');
@@ -617,7 +714,8 @@ const PROVIDERS = {
     const custom = id === 'custom';
     const base = String(custom ? setting('customBase', '') : OPENAI_BASES[id]).replace(/\/+$/, '');
     const key = setting(id + 'Key', '');
-    const model = setting(id + 'Model', DEFAULT_MODELS[id] || '');
+    let model = setting(id + 'Model', DEFAULT_MODELS[id] || '');
+    if (id === 'openai' && DEAD_GPT.includes(String(model).trim().toLowerCase())) model = DEFAULT_MODELS.openai;
     if (!base) throw new Error('Не вказано адресу свого сервісу');
     if (!key) throw new Error('Не вказано ключ: ' + PROVIDER_NAMES[id]);
     if (!model) throw new Error('Не вказано модель: ' + PROVIDER_NAMES[id]);
@@ -678,8 +776,33 @@ const PROVIDERS = {
   },
 };
 
-async function askModel(system, user) {
-  const id = String(setting('provider', 'claude'));
+// Version 843: the services of "AI keys" are asked one after another, each with all its keys.
+async function askModel(system, user, forced) {
+  const id = String(forced || setting('provider', 'claude'));
+  let list = [id];
+  if (id !== 'local' && !forced) {
+    try { list = backtalk.ai.services(); } catch (e) { list = [id]; }
+    if (!list.length) list = [id];
+  }
+  let first = null;
+  for (const service of list) {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        return await askService(service, system, user);
+      } catch (e) {
+        if (first === null) first = e;
+        const code = (e && e.status) || 0;
+        if (!code) throw first;
+        const aboutKey = code === 400 || code === 401 || code === 402 || code === 403 || code === 429;
+        let more = false;
+        if (aboutKey) { try { more = backtalk.ai.refused(service, code); } catch (x) { more = false; } }
+        if (!more) break;
+      }
+    }
+  }
+  throw first;
+}
+function askService(id, system, user) {
   if (id === 'claude' || id === 'gemini' || id === 'vivo' || id === 'local') return PROVIDERS[id](system, user);
   if (id === 'custom' || OPENAI_BASES[id]) return PROVIDERS.openaiLike(id, system, user);
   throw new Error('Невідомий сервіс: ' + id);
@@ -1188,11 +1311,12 @@ async function startAgent(byVoice) {
 const P = (uk, ru, en) => (LANG === 'ru' ? ru : LANG === 'en' ? en : uk);
 const PLUGIN_PROMPT = [
   'You write plugins for the Android screen reader Nika. A plugin is ONE JavaScript file that runs in QuickJS (modern JavaScript, async and await work). It has no require, no file system and no Java classes: everything goes through the global object "backtalk".',
+  'When the user wants to adapt or convert a script from another screen reader (Jieshuo, Commentary, a Lua script, or any other), do NOT refuse just because Nika has no Java and no Lua. Work out what the original does and rewrite the same behaviour with the backtalk API below. Only the specific parts that truly need raw Android or Java that backtalk does not expose are impossible: name just those parts in the note and still write everything else.',
   'The file MUST start with: export const manifest = { ... };  The manifest holds only plain values (strings, numbers, booleans, arrays, objects): no variables, no function calls, no template strings with expressions.',
   'Manifest fields: id (required, lowercase letters, digits, dots, dashes, underscores, starts with a letter or digit), name (required), author (required, write "Nika user"), version (text, "1.0"), description (one or two sentences), apps (optional list of package names; leave it out for a plugin that works in every app), permissions (list), commands (list), settings (optional list).',
   'Permissions, ask only for what is needed: screen (read the screen, the focused item, the app in front), actions (click, type, scroll), speech (backtalk.speak, changing what is spoken), input (commands, gestures), network (fetch, https only), clipboard, system (back, home, notifications, openApp), notifications (the onNotification hook), dialogs (backtalk.ui).',
   'Commands: { id: "name", title: "Title", menu: true }. Every command must have menu: true so the user can start it from the Nika menu; a gesture can be added with gesture: "twoFingerTap" (optional). Handle it with backtalk.onCommand("name", (event) => { ... }); event.node is the focused item. A plugin with commands needs the input permission.',
-  'API: backtalk.speak(text, { interrupt: true }); backtalk.onAppEnter((info) => ...) with info = { package, activity, window }; backtalk.onFocus((node, text) => ...) may return a text to say instead; backtalk.onNotification((info, text) => ...) with info = { package, title, text }, may return a text or false for silence; backtalk.screen.focused(), backtalk.screen.root(), backtalk.screen.find({ textContains: "..." }), backtalk.screen.findAll(query, limit); an item has text, contentDescription, id, className, clickable, editable, parent, children and the methods click(), longClick(), setText(text), focus(); backtalk.storage.get(key, fallback), backtalk.storage.set(key, value); backtalk.settings.get(key); await backtalk.ui.prompt(title, { hint }) gives text or null; await backtalk.ui.confirm(message) gives true or false; await backtalk.ui.alert(message); await backtalk.ui.choose(title, options); backtalk.clipboard.get(), backtalk.clipboard.set(text); backtalk.system.openApp(packageName), back(), home(), notifications(); fetch(url, { method, headers, body }) with https only, response.json() and response.text(); setTimeout, setInterval; backtalk.playTone(frequency, ms); backtalk.vibrate(ms).',
+  'API: backtalk.speak(text, { interrupt: true }); backtalk.onAppEnter((info) => ...) with info = { package, activity, window }; backtalk.onFocus((node, text) => ...) may return a text to say instead; backtalk.onNotification((info, text) => ...) with info = { package, title, text }, may return a text or false for silence; backtalk.screen.focused(), backtalk.screen.root(), backtalk.screen.find({ textContains: "..." }), backtalk.screen.findAll(query, limit); an item has text, contentDescription, id, className, clickable, editable, parent, children and the methods click(), longClick(), setText(text), focus(); backtalk.storage.get(key, fallback), backtalk.storage.set(key, value); backtalk.settings.get(key); await backtalk.ui.prompt(title, { hint }) gives text or null; await backtalk.ui.confirm(message) gives true or false; await backtalk.ui.alert(message); await backtalk.ui.choose(title, options); backtalk.clipboard.get(), backtalk.clipboard.set(text); backtalk.system.openApp(packageName), back(), home(), notifications(), shareScreenshot() (takes a screenshot of the whole screen and opens the system share sheet), shareScreenshot(item) (the same with the picture of only this item, for example event.node or backtalk.screen.focused(); use it when the user wants the focused element; the item must be read before the screenshot), shareScreenshot(item, { app: "com.example.app" }) (sends the picture straight to this app; item may be null for the whole screen; if the app cannot take it, the share sheet opens); fetch(url, { method, headers, body }) with https only, response.json() and response.text(); setTimeout, setInterval; backtalk.playTone(frequency, ms); backtalk.vibrate(ms).',
   'Settings, optional: { key: "name", type: "switch" | "text" | "number" | "list", title: "Title", default: value }. A script can only read them with backtalk.settings.get(key).',
   'Rules for the code: keep it short and simple; wrap risky calls in try/catch and say the error with backtalk.speak; never ask for or store passwords; never send the screen or the user data over the network unless the user asked for exactly that.',
   'Write the names, titles, descriptions and spoken texts of the plugin in the language of the user request.',
@@ -1255,26 +1379,232 @@ async function askPluginWish(byVoice) {
   return typed;
 }
 
+// Version 188: the check of the manifest as Nika will read it (plain values only), and a quiet repair of a text with stray backslashes.
+function manifestChunk(code) {
+  const m = /export\s+const\s+manifest\s*=\s*\{/.exec(code);
+  if (!m) return null;
+  const start = m.index + m[0].length - 1;
+  let depth = 0;
+  let quote = '';
+  for (let i = start; i < code.length; i += 1) {
+    const ch = code[i];
+    if (quote) {
+      if (ch === '\\') i += 1;
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+    else if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return code.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+function checkManifest(code) {
+  const chunk = manifestChunk(code);
+  if (!chunk) return P('початок файлу не схожий на manifest', 'начало файла не похоже на manifest', 'the start of the file is not a manifest');
+  let obj;
+  try {
+    obj = (new Function('return (' + chunk + ');'))();
+  } catch (e) {
+    return P('manifest має бути простими значеннями: ', 'manifest должен быть простыми значениями: ', 'the manifest must be plain values: ') + (e && e.message ? e.message : e);
+  }
+  if (!obj || typeof obj !== 'object') return P('manifest порожній', 'manifest пустой', 'the manifest is empty');
+  for (const k of ['id', 'name', 'author']) {
+    if (typeof obj[k] !== 'string' || !obj[k].trim()) return P('у manifest немає поля ', 'в manifest нет поля ', 'the manifest has no field ') + k;
+  }
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(obj.id)) return P('id має бути з малих літер, цифр, крапок і дефісів: ', 'id должен быть из строчных букв, цифр, точек и дефисов: ', 'the id must be lowercase letters, digits, dots and dashes: ') + obj.id;
+  if (obj.permissions !== undefined) {
+    if (!Array.isArray(obj.permissions)) return P('permissions має бути списком', 'permissions должен быть списком', 'permissions must be a list');
+    for (const p of obj.permissions) {
+      if (!Object.prototype.hasOwnProperty.call(PERMISSION_TEXTS, p)) return P('невідомий дозвіл ', 'неизвестное разрешение ', 'unknown permission ') + String(p);
+    }
+  }
+  return '';
+}
+
+function repairCode(code) {
+  let t = String(code);
+  if (t.indexOf('\\"') >= 0 || t.indexOf('\\n') >= 0) {
+    t = t.replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+  }
+  return t;
+}
+
+// Version 836: the work on a plugin that can be seen, heard and cancelled.
+const LOCAL_MAX_WISH = 4000;          // a longer script does not fit into the model on the phone with its answer
+const LOCAL_LIMIT_MS = 5 * 60000;
+const CLOUD_LIMIT_MS = 8 * 60000;
+const TICK_MS = 30000;
+const CLOUD_ORDER = ['gemini', 'claude', 'openai', 'grok', 'deepseek', 'openrouter', 'mistral', 'groq'];
 let pluginBusy = false;
-async function createPlugin(byVoice) {
+let pluginWork = null;
+
+const pluginTitle = () => P('Створення плагіна', 'Создание плагина', 'Creating a plugin');
+function showWork(name) {
+  try { backtalk.plugins.progress(name); } catch (e) { /* an older Nika */ }
+}
+function timePassed(ms) {
+  const sec = Math.round(ms / 1000);
+  const min = Math.floor(sec / 60);
+  const rest = sec % 60;
+  const parts = [];
+  if (min) parts.push(min + P(' хв', ' мин', ' min'));
+  if (rest || !min) parts.push(rest + P(' с', ' с', ' s'));
+  return parts.join(' ');
+}
+function beginWork() {
+  const work = { since: Date.now(), timer: null, stop: null, stopped: null };
+  work.stopped = new Promise((resolve, reject) => { work.stop = reject; });
+  work.stopped.catch(() => {});
+  work.timer = setInterval(() => {
+    if (pluginWork !== work) { clearInterval(work.timer); return; }
+    say(P('Ще створюю плагін, минуло ', 'Ещё создаю плагин, прошло ', 'Still creating the plugin, ') + timePassed(Date.now() - work.since)
+      + (LANG === 'en' ? ' passed' : ''), false);
+  }, TICK_MS);
+  pluginWork = work;
+  showWork('start');
+  return work;
+}
+function endWork(work, name) {
+  clearInterval(work.timer);
+  if (pluginWork !== work) return;
+  pluginWork = null;
+  showWork(name);
+}
+function stopModel() {
+  try { backtalk.ai.cancel(); } catch (e) { /* an older Nika */ }
+}
+// The answer of the model, or an error when the work is cancelled or takes too long.
+async function askForPlugin(work, user, forced, local) {
+  let limit = null;
+  const late = new Promise((resolve, reject) => {
+    limit = setTimeout(() => {
+      if (local) stopModel();
+      reject(new Error(P('відповіді немає надто довго', 'ответа нет слишком долго', 'there is no answer for too long')));
+    }, local ? LOCAL_LIMIT_MS : CLOUD_LIMIT_MS);
+  });
+  tokenBoost = true;
+  try {
+    return await Promise.race([askModel(PLUGIN_PROMPT, user, forced), work.stopped, late]);
+  } finally {
+    tokenBoost = false;
+    clearTimeout(limit);
+  }
+}
+async function tellPlugin(text) {
+  await backtalk.ui.alert(text, { title: pluginTitle() });
+}
+// The model on the phone did not manage. Offers a service whose key is set; returns its id, or an empty string.
+async function offerCloud(reason) {
+  const cloud = CLOUD_ORDER.find((id) => String(setting(id + 'Key', '')).trim());
+  if (!cloud) {
+    await tellPlugin(reason + '\n\n' + P(
+      'Краще створювати плагіни через Gemini, там є безкоштовний ключ. Впишіть його в налаштуваннях Ніки: «Штучний інтелект», «Ключі ШІ», «Gemini».',
+      'Лучше создавать плагины через Gemini, там есть бесплатный ключ. Впишите его в настройках Ники: «Искусственный интеллект», «Ключи ИИ», «Gemini».',
+      'It is better to create plugins with Gemini, it has a free key. Enter it in the Nika settings: Artificial intelligence, AI keys, Gemini.'));
+    return '';
+  }
+  const name = PROVIDER_NAMES[cloud];
+  const ok = await backtalk.ui.confirm(reason + '\n\n' + P(
+    'Створити через ' + name + '? Ключ уже є. Текст скрипта буде надіслано цьому сервісу.',
+    'Создать через ' + name + '? Ключ уже есть. Текст скрипта будет отправлен этому сервису.',
+    'Create it with ' + name + '? The key is set. The text of the script will be sent to this service.'), {
+    title: pluginTitle(),
+    ok: P('Створити через ', 'Создать через ', 'Use ') + name,
+    cancel: P('Скасувати', 'Отмена', 'Cancel'),
+  });
+  return ok ? cloud : '';
+}
+function cancelPlugin() {
+  const work = pluginWork;
+  if (!work) { say(P('Плагін зараз не створюється', 'Плагин сейчас не создаётся', 'No plugin is being created now')); showWork('stop'); return; }
+  endWork(work, 'stop');
+  pluginBusy = false;
+  if (work.local) stopModel();
+  work.stop({ cancelled: true });
+  say(P('Створення плагіна скасовано', 'Создание плагина отменено', 'Creating the plugin is cancelled'));
+}
+
+async function createPlugin(byVoice, presetWish, service) {
   if (pluginBusy) { say(P('Плагін уже створюється', 'Плагин уже создаётся', 'A plugin is already being created')); return; }
   pluginBusy = true;
+  let work = null;
+  let again = '';
+  let local = false;
+  let wish = '';
   try {
-    const wish = await askPluginWish(byVoice);
+    wish = (presetWish != null && String(presetWish).trim()) ? String(presetWish) : await askPluginWish(byVoice);
     if (!wish || !String(wish).trim()) return;
-    say(P('Створюю плагін, це може тривати до хвилини', 'Создаю плагин, это может занять до минуты', 'Creating the plugin, it may take up to a minute'));
-    let reply;
-    tokenBoost = true;
-    try {
-      reply = await askModel(PLUGIN_PROMPT, 'User request: ' + String(wish).trim());
-    } finally {
-      tokenBoost = false;
-    }
-    const made = extractPlugin(reply);
-    if (!made || made.code.indexOf('export const manifest') < 0) {
-      say(P('Не вдалося створити плагін: відповідь не схожа на плагін. Спробуйте описати простіше', 'Не удалось создать плагин: ответ не похож на плагин. Попробуйте описать проще', 'Could not create the plugin: the answer is not a plugin. Try a simpler description'));
+    const chosen = String(setting('pluginProvider', 'same'));
+    const forced = service || (chosen === 'same' ? '' : chosen);
+    const usedId = forced || String(setting('provider', 'claude'));
+    local = usedId === 'local';
+    if (local && String(wish).length > LOCAL_MAX_WISH) {
+      again = await offerCloud(P('Цей скрипт завеликий для моделі на телефоні.', 'Этот скрипт слишком большой для модели на телефоне.', 'This script is too long for the model on the phone.'));
       return;
     }
+    say(local
+      ? P('Створюю плагін моделлю на телефоні, це може тривати кілька хвилин', 'Создаю плагин моделью на телефоне, это может занять несколько минут', 'Creating the plugin with the model on the phone, it may take a few minutes')
+      : P('Створюю плагін, це може тривати до хвилини', 'Создаю плагин, это может занять до минуты', 'Creating the plugin, it may take up to a minute'));
+    work = beginWork();
+    work.local = local;
+    const reply = await askForPlugin(work, 'User request: ' + String(wish).trim(), forced, local);
+    let made = extractPlugin(reply);
+    if (made && made.code.indexOf('export const manifest') >= 0) {
+      // Version 188: the start of the file (the manifest) is checked before the install is offered; a small model often
+      // writes it with stray backslashes or unknown permissions. First a quiet repair, then one more try of the model.
+      let problem = checkManifest(made.code);
+      if (problem) {
+        const fixed = repairCode(made.code);
+        if (fixed !== made.code && !checkManifest(fixed)) { made.code = fixed; problem = ''; }
+      }
+      if (problem) {
+        say(P('У плагіні є помилка, пробую виправити', 'В плагине есть ошибка, пробую исправить', 'The plugin has a mistake, trying to fix it'));
+        try {
+          const reply2 = await askForPlugin(work, 'User request: ' + String(wish).trim()
+            + '\n\nYour previous answer was rejected by the checker: ' + problem
+            + '. Write the whole plugin again. The manifest must hold only plain values in double quotes, with no backslashes outside strings; permissions only from the list; the JSON string must be escaped correctly.', forced, local);
+          const made2 = extractPlugin(reply2);
+          if (made2 && made2.code.indexOf('export const manifest') >= 0) {
+            let p2 = checkManifest(made2.code);
+            if (p2) {
+              const f2 = repairCode(made2.code);
+              if (f2 !== made2.code && !checkManifest(f2)) { made2.code = f2; p2 = ''; }
+            }
+            if (!p2) { made = made2; problem = ''; }
+            else problem = p2;
+          }
+        } catch (e) {
+          if (e && e.cancelled) throw e;
+          problem = problem + ' / ' + (e && e.message ? e.message : e);
+        }
+      }
+      if (problem) {
+        endWork(work, 'stop');
+        if (local) {
+          again = await offerCloud(P('Модель на телефоні не змогла написати робочий плагін.', 'Модель на телефоне не смогла написать рабочий плагин.', 'The model on the phone could not write a working plugin.'));
+          return;
+        }
+        await tellPlugin(P('Не вдалося створити робочий плагін: ' + problem + '. Спробуйте ще раз або виберіть іншу модель у налаштуваннях ІІ-агента',
+          'Не удалось создать рабочий плагин: ' + problem + '. Попробуйте ещё раз или выберите другую модель в настройках ИИ-агента',
+          'Could not create a working plugin: ' + problem + '. Try again or choose another model in the AI agent settings'));
+        return;
+      }
+    }
+    if (!made || made.code.indexOf('export const manifest') < 0) {
+      endWork(work, 'stop');
+      if (local) {
+        again = await offerCloud(P('Модель на телефоні не змогла написати плагін.', 'Модель на телефоне не смогла написать плагин.', 'The model on the phone could not write the plugin.'));
+        return;
+      }
+      await tellPlugin(P('Не вдалося створити плагін: відповідь не схожа на плагін. Спробуйте описати простіше', 'Не удалось создать плагин: ответ не похож на плагин. Попробуйте описать проще', 'Could not create the plugin: the answer is not a plugin. Try a simpler description'));
+      return;
+    }
+    endWork(work, 'ready');
     const facts = pluginFacts(made.code);
     const col = LANG === 'ru' ? 1 : LANG === 'en' ? 2 : 0;
     const permLines = facts.permissions.map((p) => '- ' + (PERMISSION_TEXTS[p] ? PERMISSION_TEXTS[p][col] : p));
@@ -1282,23 +1612,82 @@ async function createPlugin(byVoice) {
       facts.name ? P('Назва: ', 'Название: ', 'Name: ') + facts.name : '',
       made.note || facts.description,
       permLines.length ? P('Плагін просить дозволи:', 'Плагин просит разрешения:', 'The plugin asks for:') + '\n' + permLines.join('\n') : P('Плагін не просить дозволів', 'Плагин не просит разрешений', 'The plugin asks for no permissions'),
-      P('Скопіювати код у буфер обміну? Потім у налаштуваннях відкрийте «Скрипти» і натисніть «Встановити плагін з буфера обміну»; там ще раз покажуть дозволи.',
-        'Скопировать код в буфер обмена? Потом в настройках откройте «Скрипты» и нажмите «Установить плагин из буфера обмена»; там ещё раз покажут разрешения.',
-        'Copy the code to the clipboard? Then in the settings open Scripts and choose "Install plugin from clipboard"; the permissions are shown again there.'),
+      usedId === 'local' ? P('Плагін написала модель на телефоні. Вона може помилятися: перевірте плагін після встановлення.', 'Плагин написала модель на телефоне. Она может ошибаться: проверьте плагин после установки.', 'The plugin was written by the model on the phone. It can make mistakes: check the plugin after it is installed.') : '',
+      P('Встановити плагін зараз? Перед встановленням дозволи покажуть ще раз.', 'Установить плагин сейчас? Перед установкой разрешения покажут ещё раз.', 'Install the plugin now? The permissions are shown again before it is installed.'),
     ].filter(Boolean).join('\n\n');
-    const ok = await backtalk.ui.confirm(message, { title: P('Плагін створено', 'Плагин создан', 'Plugin created') });
-    if (!ok) { say(P('Скасовано', 'Отменено', 'Cancelled')); return; }
+    const ok = await backtalk.ui.confirm(message, {
+      title: P('Плагін створено', 'Плагин создан', 'Plugin created'),
+      ok: P('Встановити', 'Установить', 'Install'),
+      cancel: P('Не встановлювати', 'Не устанавливать', 'Do not install'),
+    });
+    if (ok) {
+      let started = false;
+      try {
+        started = !!(backtalk.plugins && typeof backtalk.plugins.install === 'function' && backtalk.plugins.install(made.code));
+      } catch (e) { started = false; }
+      if (started) {
+        say(P('Відкриваю встановлення. Перевірте дозволи й підтвердьте', 'Открываю установку. Проверьте разрешения и подтвердите', 'Opening the installation. Check the permissions and confirm'));
+        return;
+      }
+      backtalk.clipboard.set(made.code);
+      say(P('Не вдалося відкрити встановлення. Код плагіна скопійовано: у налаштуваннях, Скрипти, натисніть «Встановити плагін з буфера обміну»',
+        'Не удалось открыть установку. Код плагина скопирован: в настройках, Скрипты, нажмите «Установить плагин из буфера обмена»',
+        'Could not open the installation. The plugin code is copied: in settings, Scripts, choose "Install plugin from clipboard"'));
+      return;
+    }
+    const copy = await backtalk.ui.confirm(P('Скопіювати код плагіна в буфер обміну?', 'Скопировать код плагина в буфер обмена?', 'Copy the plugin code to the clipboard?'), {
+      title: P('Плагін створено', 'Плагин создан', 'Plugin created'),
+      ok: P('Скопіювати', 'Скопировать', 'Copy'),
+      cancel: P('Скасувати', 'Отмена', 'Cancel'),
+    });
+    if (!copy) { say(P('Скасовано', 'Отменено', 'Cancelled')); return; }
     backtalk.clipboard.set(made.code);
-    say(P('Код плагіна скопійовано. Відкрийте налаштування, Скрипти, Встановити плагін з буфера обміну',
-      'Код плагина скопирован. Откройте настройки, Скрипты, Установить плагин из буфера обмена',
-      'The plugin code is copied. Open settings, Scripts, Install plugin from clipboard'));
+    say(P('Код плагіна скопійовано. Встановити його можна в налаштуваннях: Скрипти, Встановити плагін з буфера обміну',
+      'Код плагина скопирован. Установить его можно в настройках: Скрипты, Установить плагин из буфера обмена',
+      'The plugin code is copied. Install it in settings: Scripts, Install plugin from clipboard'));
   } catch (e) {
-    say(P('Не вдалося створити плагін: ', 'Не удалось создать плагин: ', 'Could not create the plugin: ') + (e && e.message ? e.message : e));
+    if (e && e.cancelled) return;
+    if (work) endWork(work, 'stop');
     console.error(e && e.stack ? e.stack : String(e));
+    const reason = P('Не вдалося створити плагін: ', 'Не удалось создать плагин: ', 'Could not create the plugin: ') + L(e && e.message ? e.message : e);
+    try {
+      if (local) again = await offerCloud(reason);
+      else await tellPlugin(reason);
+    } catch (e2) {
+      say(reason);
+    }
   } finally {
-    pluginBusy = false;
+    if (!pluginWork) pluginBusy = false;
+    if (again) setTimeout(() => createPlugin(false, wish, again), 0);
   }
 }
+async function adaptFromClipboard() {
+  if (pluginBusy) { say(P('Плагін уже створюється', 'Плагин уже создаётся', 'A plugin is already being created')); return; }
+  let src = '';
+  try { src = (backtalk.clipboard.get() || '').toString().trim(); } catch (e) { src = ''; }
+  if (!src || src.length < 10) {
+    say(P('Немає скрипта для переробки. Відкрийте налаштування, Скрипти, «Переробити скрипт з файлу» і виберіть файл.',
+          'Нет скрипта для переделки. Откройте настройки, Скрипты, «Переделать скрипт из файла» и выберите файл.',
+          'No script to adapt. Open settings, Scripts, "Adapt a script from a file" and choose a file.'));
+    return;
+  }
+  const wish = P('Нижче скрипт з іншого скрінрідера або інструмента. Переробіть його на плагін Ніки (backtalk), щоб він робив те саме. Не відмовляйтеся через відсутність Java чи Lua.',
+                 'Ниже скрипт из другого скринридера или инструмента. Переделайте его в плагин Ники (backtalk), чтобы он делал то же самое. Не отказывайтесь из-за отсутствия Java или Lua.',
+                 'Below is a script from another screen reader or tool. Rewrite it as a Nika plugin (backtalk) that does the same thing. Do not refuse because there is no Java or Lua.')
+    + '\n\n' + src;
+  createPlugin(false, wish);
+}
+async function shareScreenshot() {
+  try {
+    say(P('Роблю знімок екрана', 'Делаю снимок экрана', 'Taking a screenshot'));
+    await backtalk.system.shareScreenshot();
+  } catch (e) {
+    say(P('Не вдалося поділитися знімком екрана: ', 'Не удалось поделиться снимком экрана: ', 'Could not share the screenshot: ') + (e && e.message ? e.message : e));
+  }
+}
+backtalk.onCommand('adaptFile', () => { setTimeout(() => adaptFromClipboard(), 0); });
+backtalk.onCommand('cancelPlugin', () => cancelPlugin());
+backtalk.onCommand('shareScreenshot', () => { setTimeout(() => shareScreenshot(), 0); });
 backtalk.onCommand('createPlugin', () => { setTimeout(() => createPlugin(false), 0); });
 
 const toggle = (byVoice) => {
@@ -1328,7 +1717,7 @@ backtalk.onButton((key) => {
   setTimeout(async () => {
     const id = String(setting('provider', 'claude'));
     try {
-      const reply = await askModel('Answer only with this JSON object: {"ok": true}', 'Reply now.');
+      const reply = await askModel('Answer only with this JSON object: {"ok": true}', 'Reply now.', id);
       const parsed = extractJson(reply);
       say(parsed ? 'З’єднання з ' + PROVIDER_NAMES[id] + ' працює' : 'Сервіс відповів, але не в потрібному форматі: ' + clip(reply, 120));
     } catch (e) {

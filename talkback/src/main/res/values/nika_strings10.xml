@@ -14,7 +14,7 @@
     <string name="nika_mic_summary">A short beep when voice input starts and stops, for example on the keyboard</string>
     <string name="nika_sbvol_title">Volume of sound feedback</string>
     <string name="nika_sbvol_summary">From 0 to 100 percent. Also used by Nika beeps.</string>
-    <string name="nika_act_vc_listen">Voice command: listen</string>
+    <string name="nika_act_vc_listen">Say a voice command</string>
     <string name="nika_ka_menu_summary">Notification and settings that keep Nika running when all apps are closed</string>
     <string name="nika_vc_menu_summary">Your own commands by voice: open an app, call, run a macro or any action</string>
     <string name="nika_ka_title">Protection from closing</string>
@@ -33,7 +33,7 @@
     <string name="nika_ka_channel">Nika is running</string>
     <string name="nika_ka_notification">Nika is running</string>
     <string name="nika_vc_title">Nika voice commands</string>
-    <string name="nika_vc_note">Say a command and Nika does it. Start by a gesture (assign the action Voice command: listen to a gesture) or by saying the name of Nika.</string>
+    <string name="nika_vc_note">Say a command and Nika does it. Assign the action “Say a voice command” to a gesture or a key. Below are the groups of commands: each can be turned on or off. The words of all the languages of Nika are understood</string>
     <string name="nika_vc_add">Add a command</string>
     <string name="nika_vc_created">Created commands: %1$d</string>
     <string name="nika_vc_settings">Settings of commands</string>
@@ -61,7 +61,7 @@
     <string name="nika_vc_eng_groq">Groq Whisper</string>
     <string name="nika_vc_eng_groq_note">Free plan with limits. Needs a key from console.groq.com/keys.</string>
     <string name="nika_vc_eng_gemini">Gemini</string>
-    <string name="nika_vc_eng_gemini_note">Free plan with limits. The key is the same as for the AI agent (aistudio.google.com/apikey).</string>
+    <string name="nika_vc_eng_gemini_note">Free plan with limits. The key is entered in “AI keys” (aistudio.google.com/apikey).</string>
     <string name="nika_vc_eng_openai">OpenAI Whisper</string>
     <string name="nika_vc_eng_openai_note">Paid. Needs a key from platform.openai.com/api-keys.</string>
     <string name="nika_vc_eng_deepgram">Deepgram</string>
@@ -73,7 +73,7 @@
     <string name="nika_vc_lang">Language code of the commands (for example uk)</string>
     <string name="nika_vc_unknown">No such command: %1$s</string>
     <string name="nika_vc_nothing">I heard nothing</string>
-    <string name="nika_vc_nokey">Enter the key of the service in the settings of voice commands</string>
+    <string name="nika_vc_nokey">Enter the key of the service in the settings of Nika: “Artificial intelligence”, “AI keys”</string>
     <string name="nika_vc_noperm">The microphone permission was not granted</string>
     <string name="nika_vc_na">Speech recognition is not available on this phone</string>
     <string name="nika_vc_error">Recognition failed: %1$s</string>

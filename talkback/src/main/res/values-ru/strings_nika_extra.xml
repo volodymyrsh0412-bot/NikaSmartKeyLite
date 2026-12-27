@@ -4,7 +4,7 @@
   <string name="ai_service_address_invalid">Адрес должен начинаться с https://. Ничего не сохранено.</string>
   <string name="ai_service_api_key_hint">Ключ API</string>
   <string name="ai_service_dialog_message">Сервис с чат-API, совместимым с OpenAI, и поддержкой изображений, например OpenRouter (https://openrouter.ai/api/v1), Groq (https://api.groq.com/openai/v1), Mistral (https://api.mistral.ai/v1), Ollama Cloud (https://ollama.com/v1) или Claude (https://api.anthropic.com/v1). Изображения и вопросы отправляются в него. Чтобы снова использовать Gemini, очистите адрес.</string>
-  <string name="ai_service_error_api_key">Сервис ИИ не принял ключ API. Проверьте «Другой сервис ИИ» в настройках автоматических описаний.</string>
+  <string name="ai_service_error_api_key">Сервис ИИ не принял ключ. Проверьте «Другой сервис ИИ» в настройках Ники: «Искусственный интеллект», «Ключи ИИ»</string>
   <string name="ai_service_error_busy">Сервис ИИ сейчас занят. Повторите попытку через минуту.</string>
   <string name="ai_service_error_quota">Достигнут лимит использования сервиса ИИ. Повторите попытку позже.</string>
   <string name="ai_service_error_timeout">Сервис ИИ слишком долго отвечал. Повторите попытку.</string>
@@ -91,7 +91,7 @@
   <string name="template_media_volume_change_decrease">Громкость медиа уменьшена до <xliff:g id="percent">%1$d</xliff:g> процентов.</string>
   <string name="template_media_volume_change_increase">Громкость медиа увеличена до <xliff:g id="percent">%1$d</xliff:g> процентов.</string>
   <string name="title_append_last_spoken_phrase">Добавить последнюю произнесённую фразу в буфер обмена</string>
-  <string name="title_edittext_clear">Очистить текст</string>
+  <string name="title_edittext_clear">Очистить поле ввода</string>
   <string name="title_pref_actions_sound_timing">Звук доступности действий</string>
   <string name="title_pref_ai_service">Другой сервис ИИ</string>
   <string name="title_pref_direct_click">Прямое касание-клик</string>

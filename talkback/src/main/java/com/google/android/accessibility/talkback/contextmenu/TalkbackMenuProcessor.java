@@ -30,7 +30,6 @@ import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.actor.DimScreenActor;
-import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
 import com.google.android.accessibility.talkback.contextmenu.ContextMenuItem.DeferredType;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.menurules.NodeMenuRuleProcessor;
@@ -122,6 +121,8 @@ public class TalkbackMenuProcessor {
    * @return {@code true} if successful, {@code false} otherwise.
    */
   public boolean prepareMenu(ContextMenu menu) {
+    // Nika 848: before the items are made, because it can take off the marks of the deleted ones.
+    NikaMenuOrder.refresh(service);
     // Apply attributes to menu items.
     SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(service);
 
@@ -145,16 +146,7 @@ public class TalkbackMenuProcessor {
     addItemOrSubMenuForCurrentNode(
         menu, R.id.granularity_menu, R.string.title_granularity, ORDER_NAVIGATION);
 
-    // Image caption
-    addItemOrSubMenuForCurrentNode(
-        menu, R.id.image_caption_menu, R.string.title_image_caption, ORDER_IMAGE_CAPTION);
-
-    if (GeminiConfiguration.screenOverviewEnabled(service)) {
-      // Screen overview
-      addItemOrSubMenuForCurrentNode(
-          menu, R.id.summarize_view_menu, R.string.title_summarize_view, ORDER_SUMMARIZE_VIEW);
-    }
-
+    // Nika 844, 848: the descriptions of TalkBack are not in the menu, there is one item "Describe".
     // Text formatting
     addItemOrSubMenuForCurrentNode(
         menu, R.id.text_formatting, R.string.title_text_formatting_menu, ORDER_TEXT_FORMATTING);
@@ -177,21 +169,26 @@ public class TalkbackMenuProcessor {
     addWindowActionMenu(menu);
     addScriptCommands(menu);
     addAfterMenuCloses(menu, R.id.nika_help_item, ORDER_SCRIPT_COMMANDS, service.getString(R.string.nika_act_help), node -> com.google.android.accessibility.talkback.macros.NikaHelpMode.toggle(service));
+    // Version 174: the menus of the person.
+    for (com.google.android.accessibility.talkback.macros.NikaMyMenus.Menu nikaMy : com.google.android.accessibility.talkback.macros.NikaMyMenus.load(service)) {
+      final String nikaMyId = nikaMy.getId();
+      addAfterMenuCloses(
+          menu,
+          R.id.script_command,
+          ORDER_SCRIPT_COMMANDS,
+          nikaMy.getName(),
+          node -> com.google.android.accessibility.talkback.macros.NikaMyMenus.show(service, nikaMyId));
+    }
     addAfterMenuCloses(menu, R.id.nika_gv_toggle, ORDER_SCRIPT_COMMANDS, service.getString(R.string.nika_act_gem_visual), node -> com.google.android.accessibility.talkback.nikafocus.NikaGeminiVisual.perform(service, com.google.android.accessibility.talkback.nikafocus.NikaGeminiVisual.VALUE));
+    // Nika 847, 848: one item for the descriptions, and its name says what it describes.
     addAfterMenuCloses(
         menu,
-        R.id.nika_link_item,
+        R.id.nika_describe,
         ORDER_SCRIPT_COMMANDS,
-        service.getString(R.string.nika_act_describe_item),
-        node -> com.google.android.accessibility.talkback.nikafocus.NikaDescribe.perform(service, "nika_ocr_picture"));
-    // SmartKey 122: these two are shown only when the person adds them in "The order of the menu items".
-    addAfterMenuCloses(
-        menu,
-        R.id.nika_describe_screen,
-        ORDER_SCRIPT_COMMANDS,
-        service.getString(R.string.nika_act_describe_screen),
-        node -> com.google.android.accessibility.talkback.nikafocus.NikaDescribe.perform(service, "nika_describe_screen"));
+        com.google.android.accessibility.talkback.nikafocus.NikaDescribe.menuTitle(service),
+        node -> com.google.android.accessibility.talkback.nikafocus.NikaDescribe.performMenu(service));
     if (com.google.android.accessibility.talkback.nikafocus.NikaDescribe.hasEyes(service)) {
+      // Nika 848: it is shown when the person has checked it in the settings of the menu.
       addAfterMenuCloses(
           menu,
           R.id.nika_bme_call,
@@ -199,7 +196,14 @@ public class TalkbackMenuProcessor {
           service.getString(R.string.nika_act_bme_call),
           node -> com.google.android.accessibility.talkback.nikafocus.NikaBeMyEyes.perform(service, "nika_bme_call"));
     }
-    // One item for links, numbers and cards, with a place of its own in the menu.
+    // Nika 846: the picture of the screen; it is shown when the person has checked it in the settings of the menu.
+    addAfterMenuCloses(
+        menu,
+        R.id.nika_share_screen,
+        ORDER_SCRIPT_COMMANDS,
+        service.getString(R.string.nika_act_share_screen),
+        node -> com.google.android.accessibility.talkback.nikafocus.NikaQuickActions.perform(service, "nika_share_screen"));
+    // Nika 843: one item for links, numbers and cards, with a place of its own in the menu.
     com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.Group nikaGroup =
         com.google.android.accessibility.talkback.nikafocus.NikaLinkActions.oneGroup(service, currentNode == null ? null : currentNode.unwrap());
     if (nikaGroup != null) {

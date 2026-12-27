@@ -19,14 +19,9 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_text_recognition_key"
       android:title="@string/title_pref_text_recognition" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-      android:key="pref_gemini_api_key"
-      android:title="@string/title_pref_gemini_api_key" />
+  <!-- Nika 847: the keys are only in "AI keys". -->
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="pref_gemini_model"
       android:title="@string/title_pref_gemini_model" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-      android:key="pref_ai_service"
-      android:title="@string/title_pref_ai_service" />
 
 </PreferenceScreen>

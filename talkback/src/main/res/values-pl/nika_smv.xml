@@ -34,9 +34,9 @@
     <string name="nika_smv_test_summary">Wysyła krótki tekst do wybranej usługi i podaje odpowiedź lub błąd</string>
     <string name="nika_smv_test_wait">Sprawdzam…</string>
     <string name="nika_smv_test_noservice">Brak usługi AI: wybierz usługę lub wpisz klucz.</string>
-    <string name="nika_smv_test_nokey">%1$s: brak klucza. Wpisz własny token lub klucz w ustawieniach tłumacza.</string>
+    <string name="nika_smv_test_nokey">%1$s: brak klucza. Wpisz go w ustawieniach Niki: „Sztuczna inteligencja”, „Klucze AI”</string>
     <string name="nika_smv_test_key_own">własny token</string>
-    <string name="nika_smv_test_key_tr">klucz z ustawień tłumacza</string>
+    <string name="nika_smv_test_key_tr">klucz z „Klucze AI”</string>
     <string name="nika_smv_test_ok">Połączenie działa.\nUsługa: %1$s\nModel: %2$s\nKlucz: %3$s\nOdpowiedź: %4$s</string>
     <string name="nika_smv_test_fail">Brak połączenia.\nUsługa: %1$s\nModel: %2$s\nKlucz: %3$s\nBłąd: %4$s</string>
     <string name="nika_smv_key_title">Klucz API: %1$s</string>

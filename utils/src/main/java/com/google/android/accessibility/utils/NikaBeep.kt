@@ -34,6 +34,25 @@ object NikaBeep {
   const val START = 1
   const val STOP = 2
   const val TRANSLATE = 3
+  /** Nika 847: a voice command was done. */
+  const val DONE = 4
+
+  // Nika 847: the sounds of the voice commands are chosen by the person.
+  const val PREF_VOICE_ON = "nika_vs_on_"
+  const val PREF_VOICE_SOUND = "nika_vs_sound_"
+  const val PREF_VOICE_LEVEL = "nika_vs_level"
+  const val PREF_VOICE_VIBRATE = "nika_vs_vibrate"
+  const val RISING = "rising"
+  const val FALLING = "falling"
+  const val SHORT = "short"
+  const val SOFT = "soft"
+  const val DOUBLE = "double"
+  const val CLICK = "click"
+  val SOUNDS = listOf(SHORT, SOFT, DOUBLE, RISING, FALLING, CLICK)
+  const val QUIET = "quiet"
+  const val MEDIUM = "medium"
+  const val LOUD = "loud"
+  val LEVELS = listOf(QUIET, MEDIUM, LOUD)
 
   private const val RATE = 22050
   private val handler = Handler(Looper.getMainLooper())
@@ -95,25 +114,89 @@ object NikaBeep {
     }
   }
 
+  /** Pairs of a tone in hertz (0 is silence) and its time in milliseconds. */
+  private fun tones(sound: String): IntArray =
+    when (sound) {
+      RISING -> intArrayOf(700, 90, 1000, 90)
+      FALLING -> intArrayOf(1000, 90, 700, 90)
+      SOFT -> intArrayOf(520, 200)
+      DOUBLE -> intArrayOf(900, 60, 0, 50, 900, 60)
+      CLICK -> intArrayOf(1800, 14)
+      else -> intArrayOf(880, 90)
+    }
+
+  fun voiceOn(context: Context, kind: Int): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context).getBoolean(PREF_VOICE_ON + kind, kind != DONE)
+
+  fun voiceSound(context: Context, kind: Int): String =
+    SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_VOICE_SOUND + kind, null)
+      ?: when (kind) {
+        START -> RISING
+        STOP -> FALLING
+        else -> DOUBLE
+      }
+
+  fun voiceLevel(context: Context): String =
+    SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_VOICE_LEVEL, MEDIUM) ?: MEDIUM
+
+  fun voiceVibrate(context: Context): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context).getBoolean(PREF_VOICE_VIBRATE, false)
+
+  /** The signal of the voice commands. [alone]: nothing is said before it, so without the sound there is a vibration. */
+  @JvmStatic
+  @JvmOverloads
+  fun voice(context: Context, kind: Int, alone: Boolean = false) {
+    val on = voiceOn(context, kind)
+    if (on) sound(context, voiceSound(context, kind))
+    if ((voiceVibrate(context) && (on || kind == START)) || (alone && !on)) vibrate(context, if (kind == START) 60L else 30L)
+  }
+
+  /** Plays one of [SOUNDS] with the volume of the voice commands. */
+  fun sound(context: Context, id: String) {
+    val gain =
+      when (voiceLevel(context)) {
+        QUIET -> 0.35f
+        LOUD -> 2.4f
+        else -> 1f
+      }
+    render(context, tones(id), if (id == SOFT) gain * 0.8f else gain, if (id == SOFT) 1500f else if (id == CLICK) 60f else 200f)
+  }
+
+  private fun vibrate(context: Context, ms: Long) {
+    try {
+      @Suppress("DEPRECATION")
+      (context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.vibrate(
+        android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+      )
+    } catch (e: RuntimeException) {
+      // no vibrator
+    }
+  }
+
   @JvmStatic
   fun play(context: Context, kind: Int) {
+    val tones =
+      when (kind) {
+        START -> tones(RISING)
+        STOP -> tones(FALLING)
+        else -> tones(SHORT)
+      }
+    render(context, tones, 1f, 200f)
+  }
+
+  private fun render(context: Context, tones: IntArray, gain: Float, fadeSamples: Float) {
     try {
       val pref = SharedPreferencesUtils.getSharedPreferences(context)
       val level = pref.getInt(PREF_VOLUME, 50).coerceIn(0, 100) / 100f
-      val tones =
-        when (kind) {
-          START -> intArrayOf(700, 1000)
-          STOP -> intArrayOf(1000, 700)
-          else -> intArrayOf(880)
-        }
-      val perTone = 90
-      val samplesEach = RATE * perTone / 1000
-      val data = ShortArray(samplesEach * tones.size)
+      var time = 0
+      for (n in 1 until tones.size step 2) time += tones[n]
+      val data = ShortArray(RATE * time / 1000 + tones.size)
       var at = 0
-      for (hz in tones) {
-        for (i in 0 until samplesEach) {
-          val fade = minOf(1f, i / 200f, (samplesEach - i) / 200f)
-          data[at++] = (sin(2.0 * PI * hz * i / RATE) * fade * 12000).toInt().toShort()
+      for (n in tones.indices step 2) {
+        val samples = RATE * tones[n + 1] / 1000
+        for (i in 0 until samples) {
+          val fade = minOf(1f, i / fadeSamples, (samples - i) / fadeSamples)
+          data[at++] = (sin(2.0 * PI * tones[n] * i / RATE) * fade * 12000 * gain).toInt().coerceIn(-32000, 32000).toShort()
         }
       }
       val track =
@@ -145,7 +228,7 @@ object NikaBeep {
             // skip
           }
         },
-        (perTone * tones.size + 300).toLong(),
+        (time + 300).toLong(),
       )
     } catch (e: Throwable) {
       // skip

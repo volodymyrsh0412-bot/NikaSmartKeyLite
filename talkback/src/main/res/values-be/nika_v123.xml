@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SmartKey 123 -->
+<resources>
+    <string name="nika_combo_u1">Свая пара 1</string>
+    <string name="nika_combo_u2">Свая пара 2</string>
+    <string name="nika_combo_u3">Свая пара 3</string>
+    <string name="nika_combo_key_a">Першая клавіша</string>
+    <string name="nika_combo_key_b">Другая клавіша</string>
+    <string name="nika_combo_user_note">Вы самі выбіраеце дзве клавішы і дзеянне, якое яны робяць, калі націснуць іх разам. Не ўсе тэлефоны адрозніваюць дзве клавішы адначасова; калі не працуе, паспрабуйце іншыя дзве клавішы.</string>
+    <string name="nika_adapt_file">Перарабіць скрыпт з файла</string>
+    <string name="nika_adapt_file_summary">Выберыце файл скрыпта з іншага экраннага дыктара ці інструмента. ШІ-агент перапіша яго ў плагін Нікі і прапануе ўсталяваць</string>
+    <string name="nika_mic_release_focus_title">Вызваляць гук падчас галасавога ўводу</string>
+    <string name="nika_mic_release_focus_summary">Калі ўключаецца мікрафон (напрыклад, галасавы ўвод Gboard), Ніка перастае трымаць гукавы фокус, каб распазнаванне пачыналася адразу. Уключыце, калі галасавы ўвод гучыць двойчы ці губляе першыя словы. Прадвызначана выключана</string>
+    <string-array name="nika_combo_keys_entries">
+        <item>Не выбрана</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>0</item>
+        <item>Зорачка (*)</item>
+        <item>Рашотка (#)</item>
+        <item>Стрэлка ўверх</item>
+        <item>Стрэлка ўніз</item>
+        <item>Стрэлка ўлева</item>
+        <item>Стрэлка ўправа</item>
+        <item>Выклік (зялёная)</item>
+        <item>Адбой (чырвоная)</item>
+        <item>Меню</item>
+    </string-array>
+</resources>

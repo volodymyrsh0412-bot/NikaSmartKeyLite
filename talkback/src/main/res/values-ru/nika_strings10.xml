@@ -14,7 +14,7 @@
     <string name="nika_mic_summary">Короткий сигнал, когда голосовой ввод начинается и заканчивается, например на клавиатуре</string>
     <string name="nika_sbvol_title">Громкость звуков отклика</string>
     <string name="nika_sbvol_summary">От 0 до 100 процентов. Также для сигналов Ники.</string>
-    <string name="nika_act_vc_listen">Голосовая команда: слушать</string>
+    <string name="nika_act_vc_listen">Сказать голосовую команду</string>
     <string name="nika_ka_menu_summary">Уведомление и настройки, чтобы Ника не выключалась, когда закрывают все приложения</string>
     <string name="nika_vc_menu_summary">Свои команды голосом: открыть приложение, позвонить, запустить макрос или любое действие</string>
     <string name="nika_ka_title">Защита от закрытия</string>
@@ -33,7 +33,7 @@
     <string name="nika_ka_channel">Ника работает</string>
     <string name="nika_ka_notification">Ника работает</string>
     <string name="nika_vc_title">Голосовые команды Ника</string>
-    <string name="nika_vc_note">Скажите команду, и Ника её выполнит. Запуск жестом (назначьте жесту действие «Голосовая команда: слушать») или словом с именем Ники.</string>
+    <string name="nika_vc_note">Скажите команду, и Ника её выполнит. Назначьте на жест или кнопку действие «Сказать голосовую команду». Ниже группы команд: каждую можно включить или выключить. Ника понимает слова на всех своих языках</string>
     <string name="nika_vc_add">Добавить команду</string>
     <string name="nika_vc_created">Созданные команды: %1$d</string>
     <string name="nika_vc_settings">Настройки команд</string>
@@ -61,7 +61,7 @@
     <string name="nika_vc_eng_groq">Groq Whisper</string>
     <string name="nika_vc_eng_groq_note">Есть бесплатный план с ограничениями. Нужен ключ с console.groq.com/keys.</string>
     <string name="nika_vc_eng_gemini">Gemini</string>
-    <string name="nika_vc_eng_gemini_note">Есть бесплатный план с ограничениями. Ключ тот же, что для ИИ-агента (aistudio.google.com/apikey).</string>
+    <string name="nika_vc_eng_gemini_note">Есть бесплатный план с ограничениями. Ключ вписывают в «Ключах ИИ» (aistudio.google.com/apikey).</string>
     <string name="nika_vc_eng_openai">OpenAI Whisper</string>
     <string name="nika_vc_eng_openai_note">Платно. Нужен ключ с platform.openai.com/api-keys.</string>
     <string name="nika_vc_eng_deepgram">Deepgram</string>
@@ -73,7 +73,7 @@
     <string name="nika_vc_lang">Код языка команд (например uk)</string>
     <string name="nika_vc_unknown">Нет такой команды: %1$s</string>
     <string name="nika_vc_nothing">Ничего не услышала</string>
-    <string name="nika_vc_nokey">Введите ключ сервиса в настройках голосовых команд</string>
+    <string name="nika_vc_nokey">Введите ключ сервиса в настройках Ники: «Искусственный интеллект», «Ключи ИИ»</string>
     <string name="nika_vc_noperm">Разрешение на микрофон не дано</string>
     <string name="nika_vc_na">Распознавание речи недоступно на этом телефоне</string>
     <string name="nika_vc_error">Не удалось распознать: %1$s</string>

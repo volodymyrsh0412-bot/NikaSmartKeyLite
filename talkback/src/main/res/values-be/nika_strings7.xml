@@ -3,7 +3,7 @@
     <string name="nika_ai_title">Штучны інтэлект</string>
     <string name="nika_ai_summary">Агент Nika AI</string>
     <string name="nika_ai_agent_title">Nika AI (агент)</string>
-    <string name="nika_ai_agent_summary">Задачы голасам і тэкстам, ключы сэрвісаў, жэсты</string>
+    <string name="nika_ai_agent_summary">Задачы голасам і тэкстам, жэсты</string>
     <string name="nika_mac_title">Макрасы</string>
     <string name="nika_mac_summary">Уласныя наборы крокаў для жэстаў і клавіш</string>
     <string name="nika_mac_add">Дадаць макрас</string>

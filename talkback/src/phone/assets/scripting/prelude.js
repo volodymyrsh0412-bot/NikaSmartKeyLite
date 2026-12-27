@@ -359,6 +359,17 @@
       'allApps',
     ].map((name) => [name, systemAction(name)]),
   );
+  // Nika 837: with an item, the picture of one item; with { app: "package" }, straight to that app.
+  system.shareScreenshot = (item, { app } = {}) =>
+    promised(
+      call('system.shareScreenshot', {
+        ...(item ? { bounds: item.bounds || item } : {}),
+        ...(app ? { app: String(app) } : {}),
+      }),
+    );
+  // Nika 837: for the built-in script "Timer and stopwatch".
+  system.clock = (action, minutes, repeats) =>
+    call('clock.script', { action: String(action), minutes: Number(minutes) || 0, repeats: Number(repeats) || 0 }) === true;
   system.openApp = (packageName) =>
     promised(call('system.openApp', { package: String(packageName) }));
 
@@ -615,6 +626,13 @@
       available: () => call('ai.available') === true,
       ask: async (system, user) =>
         String((await promised(call('ai.ask', { system: String(system), user: String(user) }))) ?? ''),
+      cancel: () => send('ai.cancel'),
+      services: () => Array.from(call('ai.services') ?? []),
+      refused: (service, code) => call('ai.refused', { service: String(service), code: Number(code) || 0 }) === true,
+    }),
+    plugins: Object.freeze({
+      install: (code) => call('plugin.install', { code: String(code) }) === true,
+      progress: (state) => send('plugin.progress', { state: String(state) }),
     }),
     clipboard: Object.freeze({
       get: () => call('clipboard.get') ?? null,

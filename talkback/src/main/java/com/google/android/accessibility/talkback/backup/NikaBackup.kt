@@ -36,6 +36,7 @@ import java.util.zip.ZipOutputStream
  */
 object NikaBackup {
   const val FILE_NAME = "nika_backup.zip"
+  const val SHARED_NAME = "nika_settings_for_another.zip"
   private const val SETTINGS = "settings.json"
   private const val THEMES = "sound_themes/"
   private const val SCRIPTS = "scripts/"
@@ -44,6 +45,7 @@ object NikaBackup {
   val GROUPS =
     listOf(
       "main" to R.string.nika_bk_g_main,
+      SettingsBackup.KEYS to R.string.nika_ak_title,
       "gestures" to R.string.nika_bk_g_gestures,
       "macros" to R.string.nika_bk_g_macros,
       "speech" to R.string.nika_bk_g_speech,
@@ -74,21 +76,32 @@ object NikaBackup {
 
   private fun scriptsDir(context: Context): File = File(context.filesDir, "scripts")
 
-  fun export(context: Context, out: OutputStream) {
+  /** Nika 847: [shared] is the copy for another person: without the keys and without what is about the person. */
+  fun export(context: Context, out: OutputStream, shared: Boolean) {
     ZipOutputStream(out).use { zip ->
       zip.putNextEntry(ZipEntry(SETTINGS))
-      zip.write(SettingsBackup.export(SettingsBackup.stores(context)).toByteArray())
+      val stores = SettingsBackup.stores(context)
+      zip.write((if (shared) SettingsBackup.export(stores, true) else SettingsBackup.exportFull(stores)).toByteArray())
       zip.closeEntry()
       addDir(zip, themesDir(context), THEMES)
-      addDir(zip, scriptsDir(context), SCRIPTS)
+      val scripts = scriptsDir(context)
+      // An own script can have a key written in it.
+      val secret = if (shared) scripts.listFiles().orEmpty().filter { hasKey(it) }.map { it.name }.toSet() else emptySet()
+      addDir(zip, scripts, SCRIPTS, secret)
     }
   }
 
-  private fun addDir(zip: ZipOutputStream, dir: File, prefix: String) {
+  private val KEY = Regex("AIza[\\w-]{20,}|sk-[\\w-]{20,}|gsk_\\w{20,}|xai-\\w{20,}")
+
+  private fun hasKey(dir: File): Boolean =
+    dir.walkTopDown().filter { it.isFile && it.length() < 2_000_000L }.any { KEY.containsMatchIn(it.readText()) }
+
+  private fun addDir(zip: ZipOutputStream, dir: File, prefix: String, skip: Set<String> = emptySet()) {
     if (!dir.isDirectory) return
     dir.walkTopDown().filter { it.isFile }.forEach { f ->
       if (f.length() > 20_000_000L) return@forEach
       val rel = f.relativeTo(dir).path.replace(File.separatorChar, '/')
+      if (rel.substringBefore('/') in skip) return@forEach
       zip.putNextEntry(ZipEntry(prefix + rel))
       f.inputStream().use { it.copyTo(zip) }
       zip.closeEntry()
@@ -128,7 +141,9 @@ object NikaBackup {
   fun available(content: Content): List<String> {
     val found = LinkedHashSet<String>()
     try {
-      val stores = JSONObject(content.settings ?: "{}").getJSONObject("stores")
+      val json = JSONObject(content.settings ?: "{}")
+      if ((json.optJSONObject(SettingsBackup.KEYS)?.length() ?: 0) > 0) found.add(SettingsBackup.KEYS)
+      val stores = json.getJSONObject("stores")
       for (name in stores.keys()) {
         val entries = stores.getJSONObject(name)
         for (key in entries.keys()) found.add(groupOf(name, key))
@@ -151,6 +166,12 @@ object NikaBackup {
         val entries = storesJson.optJSONObject(name) ?: continue
         applyStore(name, prefs, entries, chosen)
       }
+      val keys = backup.optJSONObject(SettingsBackup.KEYS)
+      if (keys != null && SettingsBackup.KEYS in chosen) {
+        val editor = stores.getValue(SettingsBackup.STORE_MAIN).edit()
+        for (key in keys.keys()) if (SettingsBackup.isApiKey(key)) put(editor, key, keys.getJSONObject(key))
+        editor.apply()
+      }
     } catch (e: JSONException) {
       return false
     }
@@ -162,24 +183,27 @@ object NikaBackup {
   private fun applyStore(name: String, prefs: SharedPreferences, entries: JSONObject, chosen: Set<String>) {
     val editor = prefs.edit()
     for (key in prefs.all.keys.toList()) {
-      if (SettingsBackup.isPortable(key) && groupOf(name, key) in chosen && !entries.has(key)) editor.remove(key)
+      if (SettingsBackup.isPortable(key) && !SettingsBackup.isPersonal(key) && groupOf(name, key) in chosen && !entries.has(key)) editor.remove(key)
     }
     for (key in entries.keys()) {
       if (!SettingsBackup.isPortable(key) || groupOf(name, key) !in chosen) continue
-      val e = entries.getJSONObject(key)
-      when (e.getString("t")) {
-        "bool" -> editor.putBoolean(key, e.getBoolean("v"))
-        "int" -> editor.putInt(key, e.getInt("v"))
-        "long" -> editor.putLong(key, e.getLong("v"))
-        "float" -> editor.putFloat(key, e.getDouble("v").toFloat())
-        "string" -> editor.putString(key, e.getString("v"))
-        "set" -> {
-          val a: JSONArray = e.getJSONArray("v")
-          editor.putStringSet(key, (0 until a.length()).map { a.getString(it) }.toSet())
-        }
-      }
+      put(editor, key, entries.getJSONObject(key))
     }
     editor.apply()
+  }
+
+  private fun put(editor: SharedPreferences.Editor, key: String, e: JSONObject) {
+    when (e.getString("t")) {
+      "bool" -> editor.putBoolean(key, e.getBoolean("v"))
+      "int" -> editor.putInt(key, e.getInt("v"))
+      "long" -> editor.putLong(key, e.getLong("v"))
+      "float" -> editor.putFloat(key, e.getDouble("v").toFloat())
+      "string" -> editor.putString(key, e.getString("v"))
+      "set" -> {
+        val a: JSONArray = e.getJSONArray("v")
+        editor.putStringSet(key, (0 until a.length()).map { a.getString(it) }.toSet())
+      }
+    }
   }
 
   private fun restoreFiles(content: Content, prefix: String, dir: File) {

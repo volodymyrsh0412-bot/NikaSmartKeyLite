@@ -7,7 +7,7 @@
     <string name="nika_ocr_nothing">No text found</string>
     <string name="nika_ocr_fail">Could not recognize</string>
     <string name="nika_ocr_noapi">This needs Android 11 or newer</string>
-    <string name="nika_ocr_no_key">There is no Gemini key. Add it in the settings of the translator or of the AI agent.</string>
+    <string name="nika_ocr_no_key">There is no Gemini key. Add it in the settings of Nika: “Artificial intelligence”, “AI keys”</string>
     <string name="nika_ocr_noengine">The offline engine is not in this build</string>
     <string name="nika_ocr_engine_title">Text recognition (OCR) on pictures</string>
     <string name="nika_dict_silence_title">Silence before voice typing stops</string>

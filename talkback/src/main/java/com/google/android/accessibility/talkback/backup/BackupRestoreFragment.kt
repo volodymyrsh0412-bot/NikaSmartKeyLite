@@ -30,7 +30,15 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
   private val createBackup =
     registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
       if (uri != null) {
-        writeBackup(uri)
+        writeBackup(uri, false)
+      }
+    }
+
+  /** Nika 847: the copy for another person. */
+  private val createShared =
+    registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+      if (uri != null) {
+        writeBackup(uri, true)
       }
     }
 
@@ -47,12 +55,17 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
     val context = requireContext()
     val screen = preferenceManager.createPreferenceScreen(context)
     screen.addPreference(
-      actionPreference(context, R.string.settings_backup_export, R.string.settings_backup_export_summary) {
+      actionPreference(context, R.string.nika_bk_full, R.string.nika_bk_full_note) {
         createBackup.launch(NikaBackup.FILE_NAME)
       }
     )
     screen.addPreference(
-      actionPreference(context, R.string.settings_backup_import, R.string.settings_backup_import_summary) {
+      actionPreference(context, R.string.nika_bk_shared, R.string.nika_bk_shared_note) {
+        createShared.launch(NikaBackup.SHARED_NAME)
+      }
+    )
+    screen.addPreference(
+      actionPreference(context, R.string.settings_backup_import, R.string.nika_bk_import_note) {
         openBackup.launch(arrayOf("application/zip", "application/json", "text/plain", "application/octet-stream"))
       }
     )
@@ -71,13 +84,13 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
       }
     }
 
-  private fun writeBackup(uri: Uri) {
+  private fun writeBackup(uri: Uri, shared: Boolean) {
     val context = requireContext()
     val written =
       try {
         val out = context.contentResolver.openOutputStream(uri)
         if (out != null) {
-          NikaBackup.export(context, out)
+          NikaBackup.export(context, out, shared)
           true
         } else {
           false

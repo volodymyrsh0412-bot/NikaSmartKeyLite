@@ -41,6 +41,8 @@ import com.google.android.accessibility.utils.output.SpeechController
 object NikaSmartEdit {
   const val ACTION = "nika_smart_edit"
   const val CLIP_PASTE = "nika_clip_paste"
+  /** Version 166: "Clear the text field" for gestures, keys and macros (the menu "Editing" has it too). */
+  const val CLEAR_FIELD = "nika_clear_field"
 
   /** Placeholders that some apps give as the text of an empty field. */
   @JvmField
@@ -50,22 +52,40 @@ object NikaSmartEdit {
       "write a message", "wiadomość", "napisz wiadomość", "паведамленне", "текст", "text", "search", "пошук", "поиск",
     )
 
+  private val handler = android.os.Handler(android.os.Looper.getMainLooper())
   private var units = ArrayList<String>()
   private var checked = BooleanArray(0)
   private var sentences = false
   private var field: AccessibilityNodeInfo? = null
-  private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
-  @JvmStatic fun isAction(value: String?): Boolean = value == ACTION || value == CLIP_PASTE
+  @JvmStatic fun isAction(value: String?): Boolean = value == ACTION || value == CLIP_PASTE || value == CLEAR_FIELD
 
   @JvmStatic
   fun perform(service: TalkBackService, value: String): Boolean {
     try {
-      if (value == CLIP_PASTE) pasteFromHistory(service, null) else start(service)
+      if (value == CLEAR_FIELD) clearField(service)
+      else if (value == CLIP_PASTE) pasteFromHistory(service, null) else start(service)
     } catch (e: RuntimeException) {
       NikaDiag.log("smartedit", "failed: " + e)
     }
     return true
+  }
+
+  private fun clearField(service: TalkBackService) {
+    val node = editField(service)
+    if (node == null) {
+      say(service, service.getString(R.string.nika_dict_nofield))
+      return
+    }
+    if (realText(node).isEmpty()) {
+      say(service, service.getString(R.string.nika_clear_empty))
+      return
+    }
+    val args = android.os.Bundle()
+    args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
+    val ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    NikaDiag.log("smartedit", "clear the field: " + ok)
+    say(service, service.getString(if (ok) R.string.nika_clear_done else R.string.nika_dict_fail))
   }
 
   private fun say(service: TalkBackService, text: String) {
@@ -86,8 +106,8 @@ object NikaSmartEdit {
     ContextThemeWrapper(service, android.R.style.Theme_DeviceDefault_Dialog_Alert)
 
   private fun show(d: AlertDialog) {
-    d.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-    com.google.android.accessibility.utils.widget.DialogUtils.nikaHide(d.window) // SmartKey 122
+    d.window?.let { com.google.android.accessibility.utils.widget.DialogUtils.setWindowTypeToDialog(it) }
+    com.google.android.accessibility.utils.widget.DialogUtils.nikaHide(d.window) // Nika 843
     d.show()
   }
 
@@ -322,7 +342,7 @@ object NikaSmartEdit {
       return
     }
     val inEdit = before != null
-    // SmartKey 122: the field is remembered now: just after the list has closed there is no focus in the app yet.
+    // Nika 845: the field is remembered now: just after the list has closed there is no focus in the app yet.
     val target = if (inEdit) null else editField(service)
     val d =
       AlertDialog.Builder(ctx(service))
@@ -345,7 +365,7 @@ object NikaSmartEdit {
     show(d)
   }
 
-  /** SmartKey 122: the history can be emptied without a gesture of its own. */
+  /** Nika 845: the history can be emptied without a gesture of its own. */
   private fun askClear(service: TalkBackService) =
     show(
       AlertDialog.Builder(ctx(service))
@@ -355,7 +375,7 @@ object NikaSmartEdit {
         .create()
     )
 
-  /** SmartKey 122: waits until the field has the focus again after the list, or takes the field that was there before the list. */
+  /** Nika 845: waits until the field has the focus again after the list, or takes the field that was there before the list. */
   private fun insertSoon(service: TalkBackService, text: String, target: AccessibilityNodeInfo?, tries: Int) {
     handler.postDelayed(
       {
@@ -401,7 +421,7 @@ object NikaSmartEdit {
     if (setText(node, old.substring(0, s) + ins + old.substring(e), s + ins.length)) {
       say(service, service.getString(R.string.nika_se_pasted, text.take(100)))
     } else {
-      // SmartKey 122: the field does not take the text: at least it is in the clipboard.
+      // Nika 845: the field does not take the text: at least it is in the clipboard.
       copy(service, text)
     }
   }

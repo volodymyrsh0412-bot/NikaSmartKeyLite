@@ -4314,7 +4314,7 @@ Do not use any markdown in your response."</string>
   <!-- Gemini response parsing error. [CHAR_LIMIT=NONE]-->
   <string name="gemini_error_parsing_result">Gemini response parsing error</string>
   <!-- Gemini rejected the API key the user entered in Automatic descriptions settings. [CHAR_LIMIT=NONE]-->
-  <string name="gemini_error_api_key">Gemini didn\'t accept the API key. Check the key in Automatic descriptions settings.</string>
+  <string name="gemini_error_api_key">Gemini didn\'t accept the API key. Check the key in the settings of Nika: “Artificial intelligence”, “AI keys”</string>
   <!-- The usage limit of the user's Gemini API key was reached. [CHAR_LIMIT=NONE]-->
   <string name="gemini_error_quota">The usage limit for your Gemini API key has been reached. Try again later.</string>
   <!-- Gemini's servers are overloaded or had an internal error. [CHAR_LIMIT=NONE]-->

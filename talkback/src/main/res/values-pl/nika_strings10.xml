@@ -14,7 +14,7 @@
     <string name="nika_mic_summary">Krótki sygnał na początku i końcu głosowego wprowadzania, np. na klawiaturze</string>
     <string name="nika_sbvol_title">Głośność dźwięków</string>
     <string name="nika_sbvol_summary">Od 0 do 100 procent. Dotyczy też sygnałów Niki.</string>
-    <string name="nika_act_vc_listen">Polecenie głosowe: słuchaj</string>
+    <string name="nika_act_vc_listen">Powiedz polecenie głosowe</string>
     <string name="nika_ka_menu_summary">Powiadomienie i ustawienia, dzięki którym Nika działa po zamknięciu wszystkich aplikacji</string>
     <string name="nika_vc_menu_summary">Własne polecenia głosem: otwórz aplikację, zadzwoń, uruchom makro lub dowolną akcję</string>
     <string name="nika_ka_title">Ochrona przed zamknięciem</string>
@@ -33,7 +33,7 @@
     <string name="nika_ka_channel">Nika działa</string>
     <string name="nika_ka_notification">Nika działa</string>
     <string name="nika_vc_title">Polecenia głosowe Nika</string>
-    <string name="nika_vc_note">Powiedz polecenie, a Nika je wykona. Start gestem (przypisz gestowi akcję „Polecenie głosowe: słuchaj”) lub słowem z imieniem Niki.</string>
+    <string name="nika_vc_note">Powiedz polecenie, a Nika je wykona. Przypisz do gestu lub klawisza akcję „Powiedz polecenie głosowe”. Poniżej są grupy poleceń: każdą można włączyć lub wyłączyć. Nika rozumie słowa we wszystkich swoich językach</string>
     <string name="nika_vc_add">Dodaj polecenie</string>
     <string name="nika_vc_created">Utworzone polecenia: %1$d</string>
     <string name="nika_vc_settings">Ustawienia poleceń</string>
@@ -61,7 +61,7 @@
     <string name="nika_vc_eng_groq">Groq Whisper</string>
     <string name="nika_vc_eng_groq_note">Darmowy plan z limitami. Potrzebny klucz z console.groq.com/keys.</string>
     <string name="nika_vc_eng_gemini">Gemini</string>
-    <string name="nika_vc_eng_gemini_note">Darmowy plan z limitami. Klucz ten sam co dla agenta AI (aistudio.google.com/apikey).</string>
+    <string name="nika_vc_eng_gemini_note">Darmowy plan z limitami. Klucz wpisuje się w „Klucze AI” (aistudio.google.com/apikey).</string>
     <string name="nika_vc_eng_openai">OpenAI Whisper</string>
     <string name="nika_vc_eng_openai_note">Płatne. Potrzebny klucz z platform.openai.com/api-keys.</string>
     <string name="nika_vc_eng_deepgram">Deepgram</string>
@@ -73,7 +73,7 @@
     <string name="nika_vc_lang">Kod języka poleceń (np. uk)</string>
     <string name="nika_vc_unknown">Brak takiego polecenia: %1$s</string>
     <string name="nika_vc_nothing">Nic nie usłyszałam</string>
-    <string name="nika_vc_nokey">Wpisz klucz usługi w ustawieniach poleceń głosowych</string>
+    <string name="nika_vc_nokey">Wpisz klucz usługi w ustawieniach Niki: „Sztuczna inteligencja”, „Klucze AI”</string>
     <string name="nika_vc_noperm">Brak zgody na mikrofon</string>
     <string name="nika_vc_na">Rozpoznawanie mowy jest niedostępne na tym telefonie</string>
     <string name="nika_vc_error">Nie udało się rozpoznać: %1$s</string>

@@ -169,7 +169,7 @@ class ScriptRuntime(
     call.permission?.let(::requirePermission)
     // Otherwise a script could keep Backtalk's settings from being used, or turn its own
     // permissions back on there.
-    apiCheck(call.permission !in REFUSED_IN_BACKTALK || !manager.inBacktalk) {
+    apiCheck(call.permission !in REFUSED_IN_BACKTALK || !manager.inBacktalk || /* NikaOwnAgent186 */ (id == "ai-agent" && (call.permission == DIALOGS || method == "plugin.install"))) {
       "Scripts can't use ${call.permission?.key} on Backtalk's own screens"
     }
     val result = call.handle(json?.let { JSONObject(it) } ?: JSONObject())
@@ -312,6 +312,18 @@ class ScriptRuntime(
         }
       }
     }
+    on("ai.cancel", NETWORK) { com.google.android.accessibility.talkback.nikafocus.NikaLocalAi.cancel() }
+    // Nika 843: the helper Nika AI asks its services one after another, with all their keys.
+    on("ai.services") { JSONArray(if (id == NikaAgentKeys.AGENT) NikaAgentKeys.order(manager.service) else emptyList<String>()) }
+    on("ai.refused") {
+      id == NikaAgentKeys.AGENT && NikaAgentKeys.refused(manager.service, it.optString("service"), it.optInt("code"))
+    }
+    // Nika 836: the helper Nika AI tells that it writes a plugin, for the screen "Scripts".
+    on("plugin.progress") {
+      if (id == "ai-agent") {
+        com.google.android.accessibility.talkback.nikafocus.NikaPluginWork.set(manager.service, it.optString("state"))
+      }
+    }
     on("clipboard.get", CLIPBOARD) {
       manager.service
         .getSystemService(ClipboardManager::class.java)
@@ -326,6 +338,22 @@ class ScriptRuntime(
         "There is no clipboard"
       }
     }
+    on("plugin.install", SYSTEM) { args ->
+      val code = args.optString("code")
+      apiCheck(code.contains("manifest") && code.toByteArray(Charsets.UTF_8).size <= ScriptPackage.MAX_BYTES) { "The plugin code is not valid" }
+      val file = java.io.File(manager.service.cacheDir, ScriptImportActivity.SHARED_FILE)
+      file.writeBytes(code.toByteArray(Charsets.UTF_8))
+      manager.service.startActivity(
+        android.content.Intent(manager.service, com.google.android.accessibility.talkback.preference.TalkBackPreferencesActivity::class.java)
+          .putExtra(com.google.android.accessibility.utils.preference.BasePreferencesActivity.FRAGMENT_NAME, ScriptsFragment::class.java.name)
+          .putExtra(
+            com.google.android.accessibility.utils.preference.BasePreferencesActivity.FRAGMENT_ARGS,
+            android.os.Bundle().apply { putString(ScriptsFragment.ARG_IMPORT_FILE, file.path) },
+          )
+          .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+      )
+      true
+    }
     on("system.action", SYSTEM) { args ->
       val name = args.optString("name")
       val action =
@@ -337,6 +365,53 @@ class ScriptRuntime(
       val packageName =
         args.optString("package").ifEmpty { apiError("openApp needs a package name") }
       promise { settle -> manager.feedback.openApp(packageName) { settle(true, it) } }
+    }
+    on("system.shareScreenshot", SYSTEM) { args ->
+      val nikaCrop =
+        args.optJSONObject("bounds")?.let {
+          android.graphics.Rect(it.optInt("left"), it.optInt("top"), it.optInt("right"), it.optInt("bottom"))
+        }
+      val nikaApp = args.optString("app")
+      promise { settle ->
+        // Nika 846: the person has asked for this picture, so the hidden screen may be opened for it.
+        com.google.android.accessibility.utils.screencapture.NikaShot.take(
+          manager.service, -1, manager.service.mainExecutor
+        ) { whole, nikaState ->
+          val bitmap = com.google.android.accessibility.talkback.nikafocus.NikaShareShot.crop(whole, nikaCrop)
+          if (whole == null) {
+            settle(false, manager.service.getString(com.google.android.accessibility.talkback.nikafocus.NikaBeMyEyes.noPicture(nikaState)))
+          } else if (bitmap == null) {
+            settle(false, "screenshot not available")
+          } else {
+            try {
+              val nikaDir = manager.service.externalCacheDir
+              if (nikaDir == null) {
+                settle(false, "no storage for the screenshot")
+              } else {
+                val shareDir = java.io.File(nikaDir, "nika-share")
+                shareDir.mkdirs()
+                val shot = java.io.File(shareDir, "nika-screenshot.png")
+                java.io.FileOutputStream(shot).use {
+                  bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                val shotUri = androidx.core.content.FileProvider.getUriForFile(
+                  manager.service,
+                  manager.service.packageName + ".providers.FileProvider",
+                  shot,
+                )
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                  .setType("image/png")
+                  .putExtra(android.content.Intent.EXTRA_STREAM, shotUri)
+                  .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                com.google.android.accessibility.talkback.nikafocus.NikaShareShot.send(manager.service, send, nikaApp)
+                settle(true, true)
+              }
+            } catch (e: Exception) {
+              settle(false, (e.message ?: "share failed"))
+            }
+          }
+        }
+      }
     }
     on("voice.listen", SYSTEM) { args ->
       val seconds = args.optInt("seconds", 12).coerceIn(3, 30)

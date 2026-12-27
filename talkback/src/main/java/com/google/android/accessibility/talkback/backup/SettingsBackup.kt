@@ -90,6 +90,33 @@ object SettingsBackup {
   fun isPortable(key: String): Boolean =
     key !in EXCLUDED_KEYS && EXCLUDED_FRAGMENTS.none { key.contains(it) }
 
+  // Nika 847: what is about the person: keys, names, addresses, own commands, macros, the history of the clipboard.
+  private val PERSONAL_PARTS =
+    listOf(
+      "api_key", "token", "nika_smv_key", "nika_vc_key_", "nika_gpt_key", "nika_nvr_", "nika_tr_nvdacn", "pref_ai_service_", "history", "nika_notif_dict",
+      "nika_notif_block", "nika_vc_list", "nika_vc_name", "nika_vc_word", "nika_vc_ready_words_", "nika_vc_greet_text", "nika_ask_name", "nika_ask_address",
+      "nika_ask_extra", "nika_ask_loc", "nika_ask_subs", "nika_macro", "nika_my_menus", "nika_remembered_buttons", "nika_autolabel_mem", "nika_smv_server", "nika_last_app",
+      "nika_tr_last", "nika_tr_auto_last", "nika_tr_custom_base", "nika_dw_words", "nika_gesture_profiles",
+    )
+  private val TRANSLATOR_KEY = Regex("nika_tr_[a-z]+_key")
+  private val CLIPS = Regex("nika_clip[a-z]*")
+  // Nika 848: the lists of the menu keep the names of the own menus and scripts, their lines begin with "t:".
+  private const val MENU_LISTS = "nika_menu_"
+
+  private fun withoutNames(value: String): String = value.split("\n").filter { !it.startsWith("t:") }.joinToString("\n")
+
+  // What a gesture does can be a macro, an own command or an own menu: another person has none of them.
+  private val PERSONAL_VALUES = listOf("nika_macro:", "nika_vc:", "nika_menu:")
+
+  /** Whether [key] is about the person. It is not in the copy for another person, and a restore never deletes it. */
+  fun isPersonal(key: String): Boolean =
+    PERSONAL_PARTS.any { key.contains(it) } || TRANSLATOR_KEY.matches(key) || CLIPS.matches(key)
+
+  private fun isPersonalValue(value: Any?): Boolean = value is String && PERSONAL_VALUES.any { value.startsWith(it) }
+
+  /** The keys of the AI services: only in the full copy, in a part of their own. */
+  fun isApiKey(key: String): Boolean = key.startsWith("nika_ai_api_key_") || key == GeminiApiKey.PREF_KEY || key == "pref_ai_service_api_key"
+
   /** The stores of [context], by their names in the file. */
   fun stores(context: Context): Map<String, SharedPreferences> =
     mapOf(
@@ -100,18 +127,35 @@ object SettingsBackup {
         SharedPreferencesUtils.getSharedPreferences(context, STORE_BRAILLE_DISPLAY),
     )
 
-  fun export(stores: Map<String, SharedPreferences>): String {
+  /** The full copy of the person: the settings and the keys of the AI services. */
+  fun exportFull(stores: Map<String, SharedPreferences>): String {
+    val json = JSONObject(export(stores))
+    val keys = JSONObject()
+    for ((key, value) in stores[STORE_MAIN]?.all.orEmpty()) {
+      if (value != null && isApiKey(key)) keys.put(key, encode(value) ?: continue)
+    }
+    return json.put(KEYS, keys).toString()
+  }
+
+  const val KEYS = "keys"
+  const val SHARED = "shared"
+
+  @JvmOverloads
+  fun export(stores: Map<String, SharedPreferences>, shared: Boolean = false): String {
     val storesJson = JSONObject()
     for ((name, prefs) in stores) {
       val entries = JSONObject()
       for ((key, value) in prefs.all) {
-        if (value != null && isPortable(key)) {
-          entries.put(key, encode(value) ?: continue)
+        if (value != null && isPortable(key) && !(shared && (isPersonal(key) || isPersonalValue(value)))) {
+          val own = if (shared && value is String && key.startsWith(MENU_LISTS)) withoutNames(value) else value
+          entries.put(key, encode(own) ?: continue)
         }
       }
       storesJson.put(name, entries)
     }
-    return JSONObject().put("format", FORMAT).put("stores", storesJson).toString()
+    val json = JSONObject().put("format", FORMAT).put("stores", storesJson)
+    if (shared) json.put(SHARED, true)
+    return json.toString()
   }
 
   /**
@@ -142,7 +186,7 @@ object SettingsBackup {
       val entries = parsed[name] ?: continue
       val before = prefs.all
       val editor = prefs.edit()
-      prefs.all.keys.filter { isPortable(it) && it !in entries }.forEach { editor.remove(it) }
+      prefs.all.keys.filter { isPortable(it) && !isPersonal(it) && it !in entries }.forEach { editor.remove(it) }
       for ((key, value) in entries) {
         if (isPortable(key)) {
           put(editor, key, value)

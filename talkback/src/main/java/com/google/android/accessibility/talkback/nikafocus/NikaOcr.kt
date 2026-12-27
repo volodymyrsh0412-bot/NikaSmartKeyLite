@@ -28,6 +28,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.preference.PreferenceManager
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.ask.NikaAiKeys
 import com.google.android.accessibility.talkback.translate.NikaTranslator
 import com.google.android.accessibility.utils.NikaDiag
 import com.google.android.accessibility.utils.Performance
@@ -52,9 +53,8 @@ object NikaOcr {
   const val FOCUS = "nika_ocr_focus"
   /** From the menu: the focused element, always with the AI, the text is read and the picture is described. */
   const val PICTURE = "nika_ocr_picture"
-  /** SmartKey 122: the whole screen, always with the AI: what is on it, and its text. */
+  /** Nika 843: the whole screen, always with the AI: what is on it, and its text. */
   const val DESCRIBE = "nika_describe_screen"
-  const val PREF_PROVIDER = "nika_ocr_provider"
   const val PREF_MODEL = "nika_ocr_model"
   const val PREF_ENGINE = "nika_ocr_engine"
   private const val LANGS = "ukr+rus+eng"
@@ -96,7 +96,7 @@ object NikaOcr {
     return true
   }
 
-  /** SmartKey 122: the picture is taken also under the hidden screen; when there is none, the reason is said. */
+  /** Nika 843: the picture is taken also under the hidden screen; when there is none, the reason is said. */
   private fun shoot(service: TalkBackService, crop: Rect?, window: Int, forceAi: Boolean) {
     NikaShot.take(service, window, worker) { picture, state ->
       if (picture != null) work(service, picture, crop, forceAi)
@@ -123,7 +123,12 @@ object NikaOcr {
       // The recognition of Vivo reads Cyrillic as strange Latin letters: for such languages Tesseract is used.
       val vivoLatin = !forceAi && engine != "offline" && wantsCyrillic(service) && chooseProvider(service) == "vivo"
       if (vivoLatin) NikaDiag.log("ocr", "Vivo reads only Latin letters: Tesseract is used")
-      val text = if ((engine == "offline" || vivoLatin) && !forceAi) offline(service, bmp) else onlineOrOffline(service, bmp, forceAi, crop == null)
+      // Nika 839: it is hard to type a key on a watch, so without one the text is read by the watch itself.
+      val noKeyOnWatch =
+        com.google.android.accessibility.talkback.watch.NikaWatch.isWatch() &&
+          chooseProvider(service).isEmpty()
+      if (noKeyOnWatch) NikaDiag.log("ocr", "no key on the watch: Tesseract is used")
+      val text = if (noKeyOnWatch || (engine == "offline" || vivoLatin) && !forceAi) offline(service, bmp) else onlineOrOffline(service, bmp, forceAi, crop == null)
       finish(service, text, null)
     } catch (e: Exception) {
       finish(service, null, e)
@@ -152,7 +157,7 @@ object NikaOcr {
   }
 
   private fun reason(service: TalkBackService, e: Exception): String {
-    val name = chooseProvider(service).replaceFirstChar { it.uppercase() }.let { if (it == "Openai") "GPT" else it }
+    val name = asked.ifEmpty { chooseProvider(service) }.replaceFirstChar { it.uppercase() }.let { if (it == "Openai") "GPT" else it }
     return when {
       e is Failure -> e.message ?: service.getString(R.string.nika_ocr_fail)
       e is NikaHttpException && NikaRetry.busy(e.code) -> service.getString(R.string.nika_rt_busy, name)
@@ -360,19 +365,14 @@ object NikaOcr {
       "openrouter" to "https://openrouter.ai/api/v1",
     )
 
-  private fun keyOf(service: TalkBackService, provider: String): String =
-    if (provider == "vivo") {
-      if (pref(service, "nika_tr_nvdacn_user").isNotEmpty() && pref(service, "nika_tr_nvdacn_pass").isNotEmpty()) "vivo" else ""
-    } else if (provider == "gemini") pref(service, "nika_tr_gemini_key", "pref_gemini_api_key")
-    else pref(service, "nika_tr_" + provider + "_key")
+  /** Nika 843: the services with a key that are marked for pictures in "AI keys", in the order of the person. */
+  private fun order(service: TalkBackService): List<String> =
+    NikaAiKeys.order(service, NikaAiKeys.VISION).filter { it in PROVIDERS }
 
-  /** The service of the person's choice, or (when it is not chosen) the first one that has a key. */
-  private fun chooseProvider(service: TalkBackService): String {
-    val chosen = pref(service, PREF_PROVIDER)
-    if (chosen.isNotEmpty() && chosen != "auto" && chosen in PROVIDERS) return chosen
-    for (p in PROVIDERS) if (keyOf(service, p).isNotEmpty()) return p
-    return ""
-  }
+  private fun chooseProvider(service: TalkBackService): String = order(service).firstOrNull().orEmpty()
+
+  /** The service that gave the last error: its name is said. */
+  @Volatile private var asked = ""
 
   private fun post(service: TalkBackService, name: String, url: String, headers: Map<String, String>, body: String): JSONObject {
     val conn = URL(url).openConnection() as HttpURLConnection
@@ -396,11 +396,9 @@ object NikaOcr {
   }
 
   private fun online(service: TalkBackService, source: Bitmap, forceAi: Boolean, whole: Boolean): String {
-    val provider = chooseProvider(service)
-    if (provider.isEmpty()) throw Failure(service.getString(R.string.nika_ocr_no_key2))
-    val key = keyOf(service, provider)
-    if (key.isEmpty()) throw Failure(service.getString(R.string.nika_ocr_no_key2))
-    val chosen = cleanModel(pref(service, PREF_MODEL).ifEmpty { if (provider == "gemini") pref(service, "nika_tr_gemini_model") else "" }).ifEmpty { MODELS[provider].orEmpty() }.let { if (provider == "openai") NikaModels.alive(it) else it }
+    val services = order(service)
+    if (services.isEmpty()) throw Failure(service.getString(R.string.nika_ak_need))
+    asked = ""
     var bmp = source
     val longest = maxOf(bmp.width, bmp.height)
     if (longest > 1800) {
@@ -415,7 +413,7 @@ object NikaOcr {
         "without translating it. Then, if there is a picture, a photo, an icon or a chart, describe it in one or two " +
         "short sentences. Do not add any comments. Answer in the language with the code " +
         service.resources.configuration.locales.get(0).language + " (the text itself stays as it is written)."
-    // SmartKey 122: "Describe the screen": a short picture of the screen, not only its letters.
+    // Nika 843: "Describe the whole screen": a short picture of the screen, not only its letters.
     val prompt =
       if (!forceAi || !whole) read
       else
@@ -424,14 +422,27 @@ object NikaOcr {
           "of the screen as it is written, without the time, the battery and the buttons of the bars. Do not add any comments. " +
           "Answer in the language with the code " + service.resources.configuration.locales.get(0).language +
           " (the text itself stays as it is written)."
-    return NikaRetry.run(
-      "ocr",
-      chosen,
-      provider == "gemini",
-      waiting = { main.post { say(service, service.getString(R.string.nika_rt_waiting)) } },
-    ) {
-      request(service, provider, key, it, data, prompt, forceAi)
+    val code: (Exception) -> Int = { (it as? NikaHttpException)?.code ?: if (asked == "vivo") 500 else 0 }
+    return NikaAiKeys.run(service, NikaAiKeys.VISION, code) { provider, key ->
+      // The first error is the one that is thrown, so its service is remembered.
+      if (asked.isEmpty()) asked = provider
+      if (provider !in PROVIDERS) throw NikaHttpException(404, provider)
+      NikaRetry.run(
+        "ocr",
+        modelOf(service, provider, provider == services.first()),
+        provider == "gemini",
+        waiting = { main.post { say(service, service.getString(R.string.nika_rt_waiting)) } },
+      ) {
+        request(service, provider, key, it, data, prompt, forceAi)
+      }
     }
+  }
+
+  /** The model that the person wrote is for the first service: the others do not know it. */
+  private fun modelOf(service: TalkBackService, provider: String, first: Boolean): String {
+    val own = if (first) cleanModel(pref(service, PREF_MODEL)) else ""
+    val gemini = if (provider == "gemini") cleanModel(pref(service, "nika_tr_gemini_model")) else ""
+    return own.ifEmpty { gemini }.ifEmpty { MODELS[provider].orEmpty() }.let { if (provider == "openai") NikaModels.alive(it) else it }
   }
 
   private fun request(

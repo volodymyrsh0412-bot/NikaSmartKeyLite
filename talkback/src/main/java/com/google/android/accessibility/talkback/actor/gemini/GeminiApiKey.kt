@@ -32,7 +32,12 @@ object GeminiApiKey {
   const val GET_KEY_URL = "https://aistudio.google.com/apikey"
 
   /** The key the user entered, or an empty string. */
-  fun userKey(prefs: SharedPreferences): String = clean(prefs.getString(PREF_KEY, null))
+  fun userKey(prefs: SharedPreferences): String = com.google.android.accessibility.talkback.ask.NikaKeys.pick(userKeyRaw(prefs))
+
+  /** Nika: all the keys as written; several keys can be separated by commas. */
+  fun userKeyRaw(prefs: SharedPreferences): String =
+    // Nika 843: the keys are in one place, "AI keys"; before the old keys are copied there, the old place is read.
+    com.google.android.accessibility.talkback.ask.NikaAiKeys.rawOrNull(prefs, "gemini") ?: clean(prefs.getString(PREF_KEY, null))
 
   /** Saves the [key], or removes the user's key when it is blank. */
   fun setUserKey(prefs: SharedPreferences, key: String) {

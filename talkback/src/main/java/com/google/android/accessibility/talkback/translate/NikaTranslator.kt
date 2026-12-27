@@ -32,6 +32,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.preference.PreferenceManager
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.ask.NikaAiKeys
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager
 import com.google.android.accessibility.utils.Performance
 import com.google.android.accessibility.utils.SharedPreferencesUtils
@@ -61,7 +62,17 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     Executors.newSingleThreadExecutor { r -> Thread(r, "nika-translate").apply { isDaemon = true } }
   private val main = Handler(Looper.getMainLooper())
 
-  private class Failure(message: String) : Exception(message)
+  private class Failure(message: String, val code: Int = 0) : Exception(message)
+
+  /** Nika 841: a busy service is asked again. */
+  private fun <T> again(provider: String, ask: (String) -> T): T =
+    com.google.android.accessibility.talkback.nikafocus.NikaRetry.run(
+      "translator",
+      modelOf(provider),
+      provider == "gemini",
+      codeOf = { (it as? Failure)?.code ?: 0 },
+      ask = ask,
+    )
 
   // ----- settings (the screens may write to either store) -----
 
@@ -119,6 +130,33 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
       return
     }
     start(text)
+  }
+
+  /** Translates the whole text of the field being edited and puts the translation in its place. */
+  fun translateField() {
+    val node =
+      try {
+        service.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+      } catch (e: RuntimeException) {
+        null
+      }
+    val text = node?.text?.toString()
+    if (node == null || text.isNullOrBlank() || node.isShowingHintText) {
+      say(service.getString(R.string.nika_tr_nothing), true)
+      return
+    }
+    start(text, node)
+  }
+
+  private fun replaceField(node: AccessibilityNodeInfo, result: String) {
+    try {
+      node.refresh()
+      val args = android.os.Bundle()
+      args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result)
+      node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    } catch (e: RuntimeException) {
+      // the translation is still said
+    }
   }
 
   fun translateSelection() {
@@ -238,7 +276,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
 
   // ----- translating -----
 
-  private fun start(source: String) {
+  private fun start(source: String, field: AccessibilityNodeInfo? = null) {
     val text = if (source.length > MAX_CHARS) source.substring(0, MAX_CHARS) else source
     when (str("nika_tr_prefix", "word")) {
       "none" -> {}
@@ -255,7 +293,10 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
       try {
         val code = str("nika_tr_lang", "uk")
         val result = translate(text, code)
-        main.post { deliver(result, code) }
+        main.post {
+          if (field != null) replaceField(field, result)
+          deliver(result, code)
+        }
       } catch (e: Failure) {
         main.post { say(e.message ?: service.getString(R.string.nika_tr_failed), true) }
       } catch (e: Exception) {
@@ -296,7 +337,6 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     if (!com.google.android.accessibility.talkback.preference.base.NikaLicense.allowed(service)) throw Failure(com.google.android.accessibility.talkback.preference.base.NikaLicense.t(service, "blocked")) // nika-lic
     val language = languageName(code)
     val mode = str("nika_tr_mode", "auto")
-    val provider = str("nika_tr_provider", "gemini")
     val system =
       "You are a translator. Translate the user's text into $language. " +
         "Answer with the translation only: no comments, no quotes, no explanations."
@@ -306,14 +346,13 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     }
     return when (mode) {
       "local" -> local(text, language)
-      "online" -> online(provider, system, text)
+      "online" -> online(system, text)
       else -> {
-        val hasKey = hasKey(provider)
-        if (!hasKey) {
+        if (order().isEmpty()) {
           local(text, language)
         } else {
           try {
-            online(provider, system, text)
+            online(system, text)
           } catch (e: Failure) {
             if (localReady()) local(text, language) else throw e
           } catch (e: java.io.IOException) {
@@ -350,45 +389,34 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
 
   // ----- online services -----
 
-  private fun keyOf(provider: String): String {
-    val own = clean(str("nika_tr_${provider}_key"))
-    if (own.isNotEmpty()) return own
-    if (provider == "gemini") {
-      // The key that Describe image already uses.
-      for (store in stores()) {
-        val shared = clean(store.getString("pref_gemini_api_key", null).orEmpty())
-        if (shared.isNotEmpty()) return shared
-      }
-    }
-    return ""
-  }
+  /** Nika 843: the keys are in one place, "AI keys". */
+  private fun hasKey(provider: String): Boolean = NikaAiKeys.hasKey(service, provider)
 
-  private fun hasKey(provider: String): Boolean =
-    when (provider) {
-      "vivo" -> str("nika_tr_nvdacn_user").isNotBlank() && str("nika_tr_nvdacn_pass").isNotBlank()
-      "custom" -> str("nika_tr_custom_base").isNotBlank() && keyOf("custom").isNotEmpty()
-      else -> keyOf(provider).isNotEmpty()
-    }
+  private fun order(): List<String> = NikaAiKeys.order(service, NikaAiKeys.TRANSLATE)
 
   private fun modelOf(provider: String): String =
     str("nika_tr_${provider}_model").trim().ifEmpty { DEFAULT_MODELS[provider].orEmpty() }
       .let { if (provider == "openai") com.google.android.accessibility.talkback.nikafocus.NikaModels.alive(it) else it }
 
-  private fun online(provider: String, system: String, text: String): String {
-    if (!hasKey(provider)) throw Failure(service.getString(R.string.nika_tr_no_key))
-    val out =
-      when (provider) {
-        "claude" -> claude(system, text)
-        "gemini" -> gemini(system, text)
-        "vivo" -> vivo(system, text)
-        else -> openAiLike(provider, system, text)
-      }
-    val trimmed = out.trim()
-    if (trimmed.isEmpty()) throw Failure(service.getString(R.string.nika_tr_failed))
-    return trimmed
+  private fun online(system: String, text: String): String {
+    if (order().isEmpty()) throw Failure(service.getString(R.string.nika_ak_need))
+    // An answer that is empty or broken is an error of the service: the next one is asked.
+    val code: (Exception) -> Int = { e -> if (e is Failure) e.code.takeIf { it > 0 } ?: 500 else 0 }
+    return NikaAiKeys.run(service, NikaAiKeys.TRANSLATE, code) { provider, key ->
+      val out =
+        when (provider) {
+          "claude" -> again("claude") { claude(key, system, text) }
+          "gemini" -> again("gemini") { gemini(key, system, text, it) }
+          "vivo" -> vivo(system, text)
+          else -> again(provider) { openAiLike(provider, key, system, text) }
+        }
+      val trimmed = out.trim()
+      if (trimmed.isEmpty()) throw Failure(service.getString(R.string.nika_tr_failed))
+      trimmed
+    }
   }
 
-  private fun claude(system: String, text: String): String {
+  private fun claude(key: String, system: String, text: String): String {
     val body =
       JSONObject()
         .put("model", modelOf("claude"))
@@ -400,7 +428,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
         "https://api.anthropic.com/v1/messages",
         mapOf(
           "content-type" to "application/json",
-          "x-api-key" to keyOf("claude"),
+          "x-api-key" to key,
           "anthropic-version" to "2023-06-01",
         ),
         body.toString(),
@@ -415,7 +443,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     return sb.toString()
   }
 
-  private fun gemini(system: String, text: String): String {
+  private fun gemini(key: String, system: String, text: String, model: String): String {
     val body =
       JSONObject()
         .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
@@ -432,9 +460,9 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     val reply =
       post(
         "https://generativelanguage.googleapis.com/v1beta/models/" +
-          URLEncoder.encode(modelOf("gemini"), "UTF-8") +
+          URLEncoder.encode(model, "UTF-8") +
           ":generateContent",
-        mapOf("content-type" to "application/json", "x-goog-api-key" to keyOf("gemini")),
+        mapOf("content-type" to "application/json", "x-goog-api-key" to key),
         body.toString(),
         "Gemini",
       )
@@ -446,12 +474,12 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     return sb.toString()
   }
 
-  private fun openAiLike(provider: String, system: String, text: String): String {
+  private fun openAiLike(provider: String, key: String, system: String, text: String): String {
     val base =
       (if (provider == "custom") str("nika_tr_custom_base").trim() else OPENAI_BASES[provider].orEmpty())
         .trimEnd('/')
     val model = modelOf(provider)
-    if (base.isEmpty() || model.isEmpty()) throw Failure(service.getString(R.string.nika_tr_no_key))
+    if (base.isEmpty() || model.isEmpty()) throw Failure(service.getString(R.string.nika_ak_need))
     val body =
       JSONObject()
         .put("model", model)
@@ -464,7 +492,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
     val reply =
       post(
         "$base/chat/completions",
-        mapOf("content-type" to "application/json", "authorization" to "Bearer " + keyOf(provider)),
+        mapOf("content-type" to "application/json", "authorization" to "Bearer " + key),
         body.toString(),
         provider,
       )
@@ -535,7 +563,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
 
   /** Nika: reads the text of a picture (base64 of a JPEG) with the OCR of Vivo. */
   fun vivoOcr(imageBase64: String): String {
-    if (!hasKey("vivo")) throw Failure(service.getString(R.string.nika_tr_no_key))
+    if (!hasKey("vivo")) throw Failure(service.getString(R.string.nika_ak_need))
     val uri = "/ocr/general_recognition"
     val headers = vivoHeaders(uri, "", "application/x-www-form-urlencoded")
     val body =
@@ -556,7 +584,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
 
   /** Nika: describes a picture (base64 of a JPEG) with the model BlueLM Vision of Vivo; the prompt says what to do. */
   fun vivoPicture(imageBase64: String, prompt: String): String {
-    if (!hasKey("vivo")) throw Failure(service.getString(R.string.nika_tr_no_key))
+    if (!hasKey("vivo")) throw Failure(service.getString(R.string.nika_ak_need))
     val uri = "/vivogpt/completions"
     val requestId = UUID.randomUUID().toString()
     val headers = vivoHeaders(uri, "requestId=" + URLEncoder.encode(requestId, "UTF-8"), "application/json")
@@ -660,7 +688,7 @@ class NikaTranslator private constructor(private val service: TalkBackService) {
         } catch (e: org.json.JSONException) {
           // keep the raw text
         }
-        throw Failure("$what: $status. $detail")
+        throw Failure("$what: $status. $detail", status)
       }
       return try {
         JSONObject(raw)

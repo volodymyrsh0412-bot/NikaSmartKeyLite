@@ -17,42 +17,9 @@
 
 package com.google.android.accessibility.talkback.preference.base
 
-import android.app.AlertDialog
-import androidx.preference.Preference
 import com.google.android.accessibility.talkback.R
-import com.google.android.accessibility.talkback.nikafocus.NikaDescribe
 
 /** Nika: settings of the translator. */
 class TranslatorSettingsFragment : NikaKeysBaseFragment(R.xml.translator_preferences) {
   override fun getTitle(): CharSequence = getText(R.string.nika_tr_title)
-
-  override fun onResume() {
-    super.onResume()
-    describe()
-  }
-
-  /** SmartKey 122: how the pictures and the screen are described. */
-  private fun describe() {
-    val row = findPreference<Preference>("pref_nika_describe_how") ?: return
-    val ctx = context ?: return
-    row.summary = NikaDescribe.currentName(ctx)
-    row.setOnPreferenceClickListener {
-      choose()
-      true
-    }
-  }
-
-  private fun choose() {
-    val act = activity ?: return
-    val list = NikaDescribe.choices(act)
-    AlertDialog.Builder(act)
-      .setTitle(R.string.nika_dh_title)
-      .setSingleChoiceItems(list.map { NikaDescribe.nameOf(act, it) }.toTypedArray(), maxOf(0, list.indexOf(NikaDescribe.how(act)))) { d, which ->
-        NikaDescribe.setHow(act, list[which])
-        d.dismiss()
-        describe()
-      }
-      .setNegativeButton(android.R.string.cancel, null)
-      .show()
-  }
 }

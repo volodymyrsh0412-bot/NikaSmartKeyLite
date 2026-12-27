@@ -1175,10 +1175,14 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   @Override
   public void onAccessibilityEvent(AccessibilityEvent event) {
+    // SmartKey 123: a touch stops the speech of "Ask Nika".
+    if (event != null && event.getEventType() == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) { com.google.android.accessibility.talkback.ask.NikaAskSession.hush(); }
     com.google.android.accessibility.utils.NikaDiag.event(this, event);
-    com.google.android.accessibility.talkback.macros.NikaRemote.onEvent(this);
+    com.google.android.accessibility.talkback.macros.NikaRemote.onEvent(this);
+    com.google.android.accessibility.utils.NikaAutoLabel.onEvent(this, event); // SmartKey 123
     com.google.android.accessibility.talkback.nikafocus.NikaV129Actions.onEvent(this, event);
     com.google.android.accessibility.talkback.macros.NikaCallAnnounce.onEvent(event);
+    if (com.google.android.accessibility.talkback.macros.NikaUnlock.ready(this)) { com.google.android.accessibility.talkback.macros.NikaCallActions.onEvent(event); } // SmartKey 123
     if (com.google.android.accessibility.talkback.macros.NikaUnlock.ready(this)) { com.google.android.accessibility.talkback.nikafocus.NikaHold.onEvent(this, event); }
     if (com.google.android.accessibility.talkback.macros.NikaUnlock.ready(this)) { com.google.android.accessibility.talkback.progress.NikaProgress.onEvent(this, event); }
     if (screenOnSpeechSuppression != null) {
@@ -1424,6 +1428,8 @@ public class TalkBackService extends AccessibilityServiceCompat
    */
   @Override
   protected final boolean onKeyEvent(KeyEvent keyEvent) {
+    // SmartKey 123: a volume key stops the speech of "Ask Nika".
+    if (keyEvent.getAction() == KeyEvent.ACTION_DOWN && (keyEvent.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP || keyEvent.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN)) { com.google.android.accessibility.talkback.ask.NikaAskSession.hush(); }
     if (screenOnSpeechSuppression != null) {
       screenOnSpeechSuppression.onKeyEvent(keyEvent);
     }
@@ -2190,6 +2196,7 @@ public class TalkBackService extends AccessibilityServiceCompat
       registerGestureDetection();
       setSupportClickableLinks(true);
     }
+    com.google.android.accessibility.talkback.ask.NikaAiKeys.migrate(this); // SmartKey 123
 
     Intent intent = new Intent(INTENT_TALKBACK_ENABLED);
     intent.setPackage(getPackageName());

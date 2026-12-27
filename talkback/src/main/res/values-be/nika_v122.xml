@@ -1,37 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="nika_share_no_item">Няма элемента ў фокусе</string>
-  <string name="nika_share_failed">Не ўдалося зрабіць здымак</string>
-  <string name="nika_switch_locked">Спачатку разблакуйце тэлефон</string>
-  <string name="nika_rt_waiting">Сэрвіс заняты, спрабую яшчэ</string>
-  <string name="nika_rt_busy">%1$s зараз перагружаны. Паспрабуйце праз хвіліну</string>
-  <string name="nika_rt_limit">Вычарпаны ліміт запытаў %1$s. Паспрабуйце пазней або выберыце іншы сэрвіс</string>
-  <string name="nika_rt_key">%1$s не прыняў ключ. Праверце яго ў наладах</string>
-  <string name="nika_rt_offline">Няма інтэрнэту</string>
-  <string name="nika_rt_slow">Сэрвіс не адказаў своечасова. Паспрабуйце яшчэ раз</string>
-  <string name="nika_rt_broken">Сувязь абарвалася. Паспрабуйце яшчэ раз</string>
-  <string name="nika_rt_empty">Сэрвіс даў пусты адказ</string>
-  <string name="nika_rt_without_ai">%1$s Прачытана без ШІ: %2$s</string>
-  <string name="nika_links_title">Спасылкі, нумары і карткі</string>
-  <string name="nika_act_describe_item">Апісаць малюнак</string>
-  <string name="nika_act_describe_screen">Апісаць экран</string>
-  <string name="nika_act_bme_call">Be My Eyes: патэлефанаваць валанцёру або скончыць званок</string>
-  <string name="nika_bme_title">Be My Eyes</string>
-  <string name="nika_bme_ask_now">Патэлефанаваць валанцёру?</string>
-  <string name="nika_bme_call_yes">Патэлефанаваць</string>
-  <string name="nika_bme_calling">Тэлефаную валанцёру</string>
-  <string name="nika_bme_ended">Званок скончаны</string>
-  <string name="nika_bme_by_hand">Не знайшла кнопку. Націсніце яе самі ў Be My Eyes</string>
-  <string name="nika_bme_none">Be My Eyes не ўсталявана. Адкрыць яе ў Google Play?</string>
-  <string name="nika_bme_open_store">Адкрыць</string>
-  <string name="nika_shot_secure">Гэта праграма не дазваляе здымкі экрана</string>
-  <string name="nika_shot_curtain">На гэтым Android спачатку пакажыце экран</string>
-  <string name="nika_dh_title">Як апісваць</string>
-  <string name="nika_dh_fast">Хутка, голасам</string>
-  <string name="nika_dh_detailed">Падрабязна, у акне</string>
-  <string name="nika_dh_ask">Пытацца кожны раз</string>
-  <string name="nika_dh_gone">Гэтага элемента ўжо няма на экране</string>
-  <string name="nika_cl_clear">Ачысціць гісторыю</string>
-  <string name="nika_cl_ask">Ачысціць гісторыю буфера?</string>
-  <string name="nika_cl_yes">Ачысціць</string>
 </resources>
