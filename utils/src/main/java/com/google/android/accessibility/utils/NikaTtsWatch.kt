@@ -79,6 +79,7 @@ object NikaTtsWatch {
       val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
       if (am != null && (am.mode == AudioManager.MODE_IN_CALL || am.mode == AudioManager.MODE_IN_COMMUNICATION)) return
       val now = SystemClock.uptimeMillis()
+      NikaStuck.onSpeak(context, speechController)
       if (pending == 0L || pending < lastPlay) {
         pending = now
         main.removeCallbacks(check)
@@ -98,6 +99,7 @@ object NikaTtsWatch {
       am.registerAudioPlaybackCallback(
         object : AudioManager.AudioPlaybackCallback() {
           override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            NikaStuck.onSounds(configs.any { isSpeech(it.audioAttributes) })
             for (cfg in configs) {
               if (isSpeech(cfg.audioAttributes)) {
                 lastPlay = SystemClock.uptimeMillis()
@@ -296,10 +298,22 @@ object NikaTtsWatch {
     }
   }
 
+  /** Nika 850: the same for NikaStuck; not in a circle. */
+  @JvmStatic
+  fun connectAgain(why: String) {
+    val now = SystemClock.uptimeMillis()
+    if (now - lastFix < GAP_MS) return
+    NikaDiag.log("tts", "connecting to the engine again: " + why)
+    reconnect()
+  }
+
   /** Connects to the speech engine again through FailoverTextToSpeech (kept by name in proguard-rules.pro). */
   private fun reconnect() {
     val c = app ?: return
+    lastFix = SystemClock.uptimeMillis()
     try {
+      // What has not been said is said after the connection, instead of the name of the engine.
+      (controller as? com.google.android.accessibility.utils.output.SpeechControllerImpl)?.nikaConnecting()
       val fo = wrapper()
       if (fo == null) {
         NikaDiag.log("tts", "the engine wrapper is not found")

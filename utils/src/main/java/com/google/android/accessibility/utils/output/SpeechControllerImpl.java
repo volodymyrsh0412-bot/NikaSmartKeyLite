@@ -290,6 +290,13 @@ public class SpeechControllerImpl implements SpeechController {
   /** Indicates that we want to switch TTS silently, i.e. don't say "Using XYZ engine". */
   private boolean mSkipNextTTSChangeAnnouncement = false;
 
+  // Nika 850: when the engine last reported anything about the current item, whether it has begun to speak it, the item that
+  // was already given once more, and when Nika itself asked to connect to the engine again.
+  private volatile long nikaMoveAt = 0;
+  private volatile boolean nikaHeard = false;
+  private @Nullable FeedbackItem nikaAgain = null;
+  private long nikaConnectAt = 0;
+
   private boolean ttsChangeAnnouncementEnabled = true;
 
   /** Records pause request */
@@ -2066,6 +2073,8 @@ public class SpeechControllerImpl implements SpeechController {
    */
   @SuppressLint("InlinedApi")
   private void speakNextItemInternal(FeedbackItem item) {
+    nikaMoveAt = SystemClock.elapsedRealtime();
+    nikaHeard = false;
     final int utteranceIndex = getNextUtteranceId();
     final String utteranceId = UTTERANCE_ID_PREFIX + utteranceIndex;
     item.setUtteranceId(utteranceId);
@@ -2579,11 +2588,13 @@ public class SpeechControllerImpl implements SpeechController {
   }
 
   private void onFragmentStarted(String utteranceId) {
+    nikaReported(utteranceId);
     final int utteranceIndex = SpeechControllerImpl.parseUtteranceId(utteranceId);
     onUtteranceStarted(utteranceIndex);
   }
 
   private void onFragmentRangeStarted(String utteranceId, int start, int end) {
+    nikaReported(utteranceId);
     int offset = 0;
     if (currentFragmentIterator != null) {
       currentFragmentIterator.onFragmentRangeStarted(utteranceId, start, end);
@@ -2607,6 +2618,7 @@ public class SpeechControllerImpl implements SpeechController {
    */
   private void onFragmentCompleted(
       String utteranceId, boolean success, boolean advance, boolean notifyObserver) {
+    nikaReported(utteranceId);
     if (currentFragmentIterator != null) {
       currentFragmentIterator.onFragmentCompleted(utteranceId, success);
     }
@@ -2738,7 +2750,88 @@ public class SpeechControllerImpl implements SpeechController {
     }
   }
 
+  /** Nika 850: the engine has reported something about the item that is spoken now. */
+  private void nikaReported(@Nullable String utteranceId) {
+    FeedbackItem item = currentFeedbackItem;
+    if (item != null && Objects.equals(item.getUtteranceId(), utteranceId)) {
+      nikaMoveAt = SystemClock.elapsedRealtime();
+      nikaHeard = true;
+    }
+  }
+
+  /** Nika 850: whether an item is being spoken, as far as the engine has told. */
+  public boolean nikaHasPhrase() {
+    return currentFeedbackItem != null && !requestPause;
+  }
+
+  /** Nika 850: the engine is connected again to bring the speech back, so what was not said must be said. */
+  public void nikaConnecting() {
+    nikaConnectAt = SystemClock.elapsedRealtime();
+  }
+
+  /** Nika 850: puts an item the engine has never begun back to the head of the queue, once. */
+  private boolean nikaOnceMore(FeedbackItem item) {
+    if (nikaHeard
+        || item == nikaAgain
+        || item.getCompletedAction() != null
+        || item.hasFlag(FeedbackItem.FLAG_ADVANCE_CONTINUOUS_READING)
+        || TextUtils.isEmpty(item.getAggregateText())) {
+      return false;
+    }
+    nikaAgain = item;
+    feedbackQueue.add(0, item);
+    return true;
+  }
+
+  /**
+   * Nika 850: lets go of an item whose end the engine has never reported (see NikaStuck), and speaks what waits behind it.
+   *
+   * @return {@code true} if there was such an item.
+   */
+  public boolean nikaFree(boolean speechNow, long silentMs, boolean screenOff) {
+    FeedbackItem item = currentFeedbackItem;
+    if (item == null || requestPause || !failoverTts.isReady()) {
+      return false;
+    }
+    CharSequence said = item.getAggregateText();
+    int chars = said == null ? 0 : said.length();
+    long still = SystemClock.elapsedRealtime() - nikaMoveAt;
+    if (!com.google.android.accessibility.utils.NikaStuck.isStuck(
+        nikaHeard, still, silentMs, speechNow, chars)) {
+      return false;
+    }
+    int waiting = feedbackQueue.size();
+    // With the screen on the person has gone on, and an old text would only be in the way.
+    boolean again = screenOff && !speechNow && nikaOnceMore(item);
+    com.google.android.accessibility.utils.NikaDiag.log(
+        "tts",
+        "stuck: the engine has not finished \""
+            + (chars > 60 ? said.subSequence(0, 60) : said)
+            + "\" in "
+            + still
+            + " ms, begun: "
+            + nikaHeard
+            + ", its sound is open: "
+            + speechNow
+            + ", texts behind it: "
+            + waiting
+            + (again ? "; it is given once more" : "; going on without it"));
+    currentFragmentIterator = null;
+    if (!speechNow) {
+      // Stopped before the next item starts, which would otherwise queue behind it.
+      failoverTts.stopFromTalkBack();
+    }
+    onFragmentCompleted(
+        item.getUtteranceId(), /* success= */ false, /* advance= */ true, /* notifyObserver= */ true);
+    return true;
+  }
+
   private void onTtsInitialized(boolean wasSwitchingEngines) {
+    // Nika 850: Nika has connected to the engine again because it was silent.
+    boolean nikaConnected =
+        nikaConnectAt != 0 && SystemClock.elapsedRealtime() - nikaConnectAt < 20000;
+    nikaConnectAt = 0;
+    FeedbackItem nikaLost = nikaConnected && !nikaHeard ? currentFeedbackItem : null;
     mDelegate.onTtsReady();
     // The previous engine may not have shut down correctly, so make sure to
     // clear the "current" speech item.
@@ -2750,11 +2843,26 @@ public class SpeechControllerImpl implements SpeechController {
           true /* notifyObserver */);
       currentFeedbackItem = null;
     }
+    if (nikaLost != null) {
+      // Reporting the end of the item above has marked it as heard.
+      nikaHeard = false;
+      nikaOnceMore(nikaLost);
+    }
+    // The waiting texts are more important than the name of the engine, which would take their place.
+    boolean nikaQuiet =
+        nikaConnected
+            && (!feedbackQueue.isEmpty()
+                || com.google.android.accessibility.utils.NikaStuck.screenOff(mContext));
 
-    if (wasSwitchingEngines && ttsChangeAnnouncementEnabled && !mSkipNextTTSChangeAnnouncement) {
+    if (wasSwitchingEngines
+        && ttsChangeAnnouncementEnabled
+        && !mSkipNextTTSChangeAnnouncement
+        && !nikaQuiet) {
       speakCurrentEngine();
     } else if (!feedbackQueue.isEmpty()) {
       speakNextItem();
+    } else if (nikaQuiet) {
+      handleSpeechCompleted(STATUS_ERROR);
     }
     mSkipNextTTSChangeAnnouncement = false;
   }

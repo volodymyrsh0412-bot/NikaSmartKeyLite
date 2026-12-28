@@ -3161,6 +3161,7 @@ public class FailoverTextToSpeech {
       if (utteranceId == null || utteranceId.startsWith(CACHE_UTTERANCE_ID_PREFIX)) {
         return;
       }
+      com.google.android.accessibility.utils.NikaStuck.onEngineStart(); // Nika 850
       SpeechChunk chunk = toOriginal(utteranceId);
       if (chunk != null) {
         if (chunk.utteranceId() == null) {
