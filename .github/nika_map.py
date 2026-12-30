@@ -286,11 +286,28 @@ def keys():
     return pieces(head, rows)
 
 
+def sets():
+    """SmartKey 127 and Lite 44: the sets of the keys: what they are, how they are switched and where they are set."""
+    if not S.get("nika_ks_title"):
+        return []
+    path = PATHS.get("button_phone_preferences")
+    way = " → ".join("«" + p + "»" if i else p for i, p in enumerate(path)) if path else "Налаштування Ніки"
+    t = lambda n: text("@string/" + n)
+    rows = [
+        t("nika_ks_about"),
+        "Спочатку функція вимкнена. Шлях: " + way + " → «" + t("nika_ks_title") + "». Там людина сама вибирає клавішу-перемикач, будь-яку, яку бачить Ніка. Перемикач займає лише утримання клавіші, її натискання лишається зі своєю дією; якщо на утриманні вже є дія або клавіша входить у «Дві клавіші разом», Ніка попереджає.",
+        "Там же: «" + t("nika_ks_add") + "» (своя назва і клавіша, яка після перемикача вмикає набір), «" + t("nika_ks_add_ready") + "» («" + t("nika_ks_ex_reading") + "», «" + t("nika_ks_ex_volume") + "», «" + t("nika_ks_ex_speech") + "», «" + t("nika_ks_ex_arrows") + "»), клавіша звичайного набору (спочатку 0) і «" + t("nika_ks_back_title") + "»: ніколи, через 30 секунд або через 2 хвилини.",
+        "У наборі на кожну клавішу ставлять дію на натискання, утримання, подвійне й потрійне. Порожня клавіша робить те саме, що у звичайному наборі. Під час перемикання Ніка каже «Набір: назва». Дії для клавіш і жестів: «" + t("nika_ks_act_which") + "», «" + t("nika_ks_act_next") + "», «" + t("nika_ks_act_normal") + "». Режим допомоги каже, що робить клавіша в поточному наборі. Набори входять у резервну копію.",
+    ]
+    head = "Питання й відповіді: " + APP + ", набори клавіш: як перемкнути всі клавіші на інші дії."
+    return pieces(head, rows)
+
+
 def build():
     load()
     sources()
     m = the_map()
-    return m + keys() + actions() + voice()
+    return m + keys() + sets() + actions() + voice()
 
 
 if __name__ == "__main__":

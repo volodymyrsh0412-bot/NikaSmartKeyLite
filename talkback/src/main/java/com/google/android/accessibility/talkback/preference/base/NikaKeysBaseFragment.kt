@@ -50,6 +50,14 @@ abstract class NikaKeysBaseFragment(xml: Int) : TalkbackBaseFragment(xml) {
         true
       }
     }
+    // SmartKey 127: "Key sets" open in their own window.
+    findPreference<Preference>("nika_ksets_row")?.let { row ->
+      context?.let { row.summary = com.google.android.accessibility.talkback.keyactions.NikaKeySetsActivity.summary(it) }
+      row.setOnPreferenceClickListener {
+        activity?.let { com.google.android.accessibility.talkback.keyactions.NikaKeySetsActivity.open(it) }
+        true
+      }
+    }
     // SmartKey 125: "Check a key".
     findPreference<Preference>("nika_keys_test")?.setOnPreferenceClickListener {
       activity?.let { com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.test(it) }
@@ -131,6 +139,8 @@ abstract class NikaKeysBaseFragment(xml: Int) : TalkbackBaseFragment(xml) {
 
   override fun onResume() {
     super.onResume()
+    // SmartKey 127: the line of "Key sets" says what was chosen in their window.
+    findPreference<Preference>("nika_ksets_row")?.let { row -> context?.let { row.summary = com.google.android.accessibility.talkback.keyactions.NikaKeySetsActivity.summary(it) } }
     if (updateOnResume) {
       updateOnResume = false
       refreshSummaries(preferenceScreen)

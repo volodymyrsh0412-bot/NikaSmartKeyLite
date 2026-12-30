@@ -12,6 +12,12 @@
         android:persistent="false"
         android:title="@string/nika_kt_title"
         android:summary="@string/nika_kt_summary" />
+  <!-- SmartKey 127: the sets of the keys: hold the switch key, then another key, and all the keys get other actions. -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="nika_ksets_row"
+        android:persistent="false"
+        android:title="@string/nika_ks_title"
+        android:summary="@string/nika_ks_off" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:key="nika_keys_arrows"
         android:defaultValue="false"

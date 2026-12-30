@@ -233,6 +233,13 @@
 
         <!-- TalkBack Preferences -->
         <!-- SmartKey Lite 43: a light photo with hints, worked from the keys. -->
+        <!-- SmartKey 127: the settings of the sets of the keys, worked from the keys. -->
+        <activity
+            android:name="com.google.android.accessibility.talkback.keyactions.NikaKeySetsActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/nika_ks_title"
+            android:theme="@android:style/Theme.DeviceDefault" />
         <activity
             android:name="com.google.android.accessibility.talkback.plus.NikaLitePhoto"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"

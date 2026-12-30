@@ -175,11 +175,16 @@ class NikaKeyActions(private val service: TalkBackService) {
     }
 
   /** The actions of a key. On the lock screen the volume keys use their own actions, if any. */
-  private fun actionsFor(prefs: SharedPreferences, slot: String, isVolume: Boolean): Array<String> {
+  private fun actionsFor(prefs: SharedPreferences, slot: String, isVolume: Boolean, plain: Boolean = false): Array<String> {
     val normal = Array(4) { readAction(prefs, slot, TYPES[it]) }
-    if (!isVolume || !isLocked()) return normal
-    val locked = Array(4) { readAction(prefs, slot + "_lock", TYPES[it]) }
-    return if (locked.any { it != UNASSIGNED }) locked else normal
+    val base =
+      if (!isVolume || !isLocked()) normal
+      else {
+        val locked = Array(4) { readAction(prefs, slot + "_lock", TYPES[it]) }
+        if (locked.any { it != UNASSIGNED }) locked else normal
+      }
+    // SmartKey 127: the set of the keys that is on; an empty key of the set does what it does in the usual set.
+    return if (plain || NikaKeySets.current == null) base else NikaKeySets.overlay(service, slot, base)
   }
 
   private val helpPressed = HashSet<Int>()
@@ -233,7 +238,7 @@ class NikaKeyActions(private val service: TalkBackService) {
     val slot = slotFor(prefs, code)
     val isVolume = code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN
     val actions = if (slot == null) null else actionsFor(prefs, slot, isVolume)
-    if (actions == null || actions.all { it == UNASSIGNED }) {
+    if ((actions == null || actions.all { it == UNASSIGNED }) && !NikaKeySets.isSwitch(service, code)) {
       return service.getString(com.google.android.accessibility.talkback.R.string.nika_help_unassigned, name)
     }
     val ids =
@@ -244,8 +249,15 @@ class NikaKeyActions(private val service: TalkBackService) {
         com.google.android.accessibility.talkback.R.string.nika_help_tap3,
       )
     val parts = StringBuilder(name).append(". ")
+    // SmartKey 127: the help says the keys of the set that is on.
+    if (NikaKeySets.current != null) {
+      parts.append(service.getString(com.google.android.accessibility.talkback.R.string.nika_ks_now, NikaKeySets.currentName(service))).append(". ")
+    }
+    if (NikaKeySets.isSwitch(service, code)) {
+      parts.append(service.getString(com.google.android.accessibility.talkback.R.string.nika_ks_help_switch)).append(". ")
+    }
     for (i in 0..3) {
-      if (actions[i] != UNASSIGNED) {
+      if (actions != null && actions[i] != UNASSIGNED) {
         parts
           .append(
             service.getString(
@@ -540,6 +552,8 @@ class NikaKeyActions(private val service: TalkBackService) {
   fun onKeyEvent(event: KeyEvent, inEditField: Boolean): Boolean {
     val prefs = SharedPreferencesUtils.getSharedPreferences(service)
     val note = StringBuilder()
+    // SmartKey 127: after the hold of the switch key the next key chooses the set of the keys, before the pairs of keys.
+    if (!capturing && NikaKeySets.preHandle(service, event)) return true
     if (comboPreHandle(event, prefs, inEditField)) return true
     if (licenseBlocked(event, prefs)) return false
     if (helpPreHandle(event, prefs)) return true
@@ -615,13 +629,17 @@ class NikaKeyActions(private val service: TalkBackService) {
       return false
     }
     val slot = slotFor(prefs, code)
-    if (slot == null) {
+    // SmartKey 127: the sets of the keys. In a text field, during a call and in the number field the keys work as always.
+    val sets = NikaKeySets.switchKey(service) != 0 || NikaKeySets.current != null
+    val plain = !sets || NikaKeySets.plain(service, inEditField)
+    val isSwitch = !plain && NikaKeySets.isSwitch(service, code)
+    if (slot == null && !isSwitch) {
       note.append("no settings for this key")
       return false
     }
-    note.append(slot)
+    note.append(slot ?: "switch of the sets")
     val isArrow = code in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
-    if (isArrow && !prefs.getBoolean(PREF_ARROWS, false)) {
+    if (isArrow && !prefs.getBoolean(PREF_ARROWS, false) && !isSwitch && !(slot != null && !plain && NikaKeySets.hasOwn(service, slot))) {
       note.append(", arrows are off")
       return false
     }
@@ -639,7 +657,9 @@ class NikaKeyActions(private val service: TalkBackService) {
         return false
       }
     }
-    val actions = actionsFor(prefs, slot, isVolume)
+    val actions = if (slot != null) actionsFor(prefs, slot, isVolume, plain) else Array(4) { UNASSIGNED }
+    // The switch takes only the hold; the press, the double and the triple press keep their actions.
+    if (isSwitch) actions[1] = NikaKeySets.ARM
     nikaPassApply(actions, code, isVolume, prefs, note)?.let { return it }
     val hasTap1 = actions[0] != UNASSIGNED
     val hasHold = actions[1] != UNASSIGNED
@@ -791,6 +811,11 @@ class NikaKeyActions(private val service: TalkBackService) {
   }
 
   private fun perform(action: String) {
+    if (action == NikaKeySets.ARM) {
+      NikaKeySets.arm(service, NikaKeySets.switchKey(service))
+      return
+    }
+    NikaKeySets.touched(service)
     if (action.startsWith("nika_fwd_")) { nikaForward(action); return }
     // SmartKey 125: with the touch screen locked, an app that does not take the action gets it once more without the lock.
     if (com.google.android.accessibility.talkback.nikafocus.NikaLockRetry.perform(service, action)) return

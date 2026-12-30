@@ -137,6 +137,8 @@ object NikaKeyBusy {
     val out = ArrayList<String>()
     val what = typingWhat(slot, type)
     if (what != 0) out.add(c.getString(R.string.nika_kbz_t9, c.getString(what)))
+    // SmartKey 127: the hold of the switch of the sets of the keys.
+    if (type == "hold" && NikaKeySets.slotOfCode(c, NikaKeySets.switchKey(c)) == slot) out.add(c.getString(R.string.nika_ks_busy_switch))
     if (isDialKey(slot) && type != "hold") out.add(c.getString(R.string.nika_kbz_call))
     pairOf(c, slot)?.let { out.add(c.getString(R.string.nika_kbz_pair, c.getString(pairName(it)))) }
     return out
@@ -150,6 +152,7 @@ object NikaKeyBusy {
       val out = ArrayList<String>()
       val what = typingWhat(slot, type)
       if (what != 0) out.add(c.getString(R.string.nika_kbz_s_t9, c.getString(what)))
+      if (type == "hold" && NikaKeySets.slotOfCode(c, NikaKeySets.switchKey(c)) == slot) out.add(c.getString(R.string.nika_ks_s_busy_switch))
       if (isDialKey(slot) && type != "hold") out.add(c.getString(R.string.nika_kbz_s_call))
       pairOf(c, slot)?.let { out.add(c.getString(R.string.nika_kbz_s_pair, c.getString(pairName(it)))) }
       if (out.isEmpty()) null else out.joinToString(". ")
