@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nika_gpt_title">GPT Live</string>
-    <string name="nika_gpt_set_provider">Хто розмовляє в розмові</string>
+    <string name="nika_gpt_set_provider">З ким розмова</string>
     <string name="nika_gpt_prov_gemini">Gemini: безкоштовний ключ, кадри з камери</string>
     <string name="nika_gpt_prov_gpt">OpenAI GPT Live: платно, живе відео з камери</string>
     <string name="nika_gpt_set_keys">Ключ OpenAI</string>

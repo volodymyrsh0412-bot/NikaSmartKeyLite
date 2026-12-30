@@ -66,7 +66,7 @@ class NikaAskService : Service() {
     try {
       if (Build.VERSION.SDK_INT >= 30) {
         var type = 0
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        if (NikaAskNoCam.ON && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         if (type == 0) type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         startForeground(NOTIFICATION_ID, n, type)

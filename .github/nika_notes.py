@@ -1,44 +1,36 @@
-# Nika: writes the release notes of a build. One line per commit: "- <7 characters of the hash> <uk>§§<ru>§§<en>".
-# The updater of the app shows the text of the newest commit only, in the language of the phone.
-import re
+# Nika: writes the release notes of a build. One line per commit: "- <7 characters of the hash> <uk>§§<ru>§§<en>§§...".
+# The updater of the app shows the text of the newest commit only, in the language of the phone. So only the newest
+# commit has all the languages: the notes of a release on GitHub have a limit of size.
+# How a commit message is written: see nika_texts.py.
 import subprocess
 import sys
 
+from nika_texts import SEP, parse, row
+
 mode = sys.argv[1] if len(sys.argv) > 1 else "nika"
-SEP = "§§"
-raw = subprocess.run(["git", "log", "-n", "50", "--pretty=format:%x1e%H%x1f%B"], capture_output=True, text=True).stdout
+raw = subprocess.run(["git", "log", "-n", "50", "--pretty=format:%x1e%H%x1f%B"], capture_output=True, encoding="utf-8").stdout
 out = []
+newest = True
 for rec in raw.split("\x1e"):
     rec = rec.strip()
     if not rec:
         continue
     head, _, body = rec.partition("\x1f")
     short = head.strip()[:7]
-    lines = [l.strip() for l in body.strip().splitlines() if l.strip()]
-    if not short or not lines:
+    texts, app = parse(body)
+    if not short or not body.strip():
         continue
-    subject = lines[0]
-    ru = ""
-    en = ""
-    app = ""
-    for l in lines[1:]:
-        low = l.lower()
-        if low.startswith("ru:"):
-            ru = l[3:].strip()
-        elif low.startswith("en:"):
-            en = l[3:].strip()
-        elif low.startswith("app:"):
-            app = l[4:].strip().lower()
-    uk = ""
-    if re.search("[іїєґІЇЄҐ]", subject) or (ru and re.search("[\u0400-\u04FF]", subject)):
-        uk = subject
-    elif re.search("[Ѐ-ӿ]", subject):
-        if not ru:
-            ru = subject
-    elif not en:
-        en = subject
     text = "-"
-    if (mode == "smartkey") == (app == "smartkey") and (uk or ru or en):
-        text = SEP.join([uk, ru, en])
+    if (mode == "smartkey") == (app == "smartkey") and texts:
+        text = row(texts, SEP) if newest else row(texts, SEP, 3)
+        newest = False
     out.append("- " + short + " " + text)
 sys.stdout.buffer.write(("\n".join(out) + "\n").encode("utf-8"))
+
+# SmartKey 126 (Nika 860): the bot gets the map of the settings, keys, actions and voice commands of this very build. Here
+# the notes are written in the mode "smartkey", so the map does not wait for the mode "nika". A trouble here must not stop
+# the release.
+try:
+    subprocess.run([sys.executable, ".github/nika_map.py"], stdout=subprocess.DEVNULL, timeout=300)
+except Exception as e:
+    print("NIKA: карту налаштувань не складено: " + str(e), file=sys.stderr)

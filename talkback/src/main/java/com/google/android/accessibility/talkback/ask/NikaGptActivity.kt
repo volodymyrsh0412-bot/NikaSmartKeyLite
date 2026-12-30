@@ -103,7 +103,7 @@ class NikaGptActivity : Activity() {
     }
     val need = ArrayList<String>()
     if (!has(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO)
-    if (camWanted && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA)
+    if (NikaAskNoCam.ON && camWanted && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA)
     if (need.isEmpty()) begin() else requestPermissions(need.toTypedArray(), 81)
   }
 
@@ -211,7 +211,7 @@ class NikaGptActivity : Activity() {
 
   @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
   private fun begin() {
-    camAllowed = has(Manifest.permission.CAMERA)
+    camAllowed = NikaAskNoCam.ON && has(Manifest.permission.CAMERA)
     val noCamera = camWanted && !camAllowed // SmartKey 123: said together with the start
     if (!camAllowed) camWanted = false
     showState()
@@ -234,7 +234,7 @@ class NikaGptActivity : Activity() {
           val ok = ArrayList<String>()
           for (r in request.resources) {
             if (r == PermissionRequest.RESOURCE_AUDIO_CAPTURE && has(Manifest.permission.RECORD_AUDIO)) ok.add(r)
-            if (r == PermissionRequest.RESOURCE_VIDEO_CAPTURE && has(Manifest.permission.CAMERA)) ok.add(r)
+            if (r == PermissionRequest.RESOURCE_VIDEO_CAPTURE && NikaAskNoCam.ON && has(Manifest.permission.CAMERA)) ok.add(r)
           }
           main.post { if (ok.isEmpty()) request.deny() else request.grant(ok.toTypedArray()) }
         }

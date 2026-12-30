@@ -58,6 +58,14 @@ object NikaAskNet {
     }
 }
 
+/**
+ * SmartKey Lite 43: "Ask Nika" and the GPT helper stay without the camera, as before, so Lite stays light. The camera
+ * permission of Lite is only for the light photo with hints.
+ */
+object NikaAskNoCam {
+  @JvmField val ON = false
+}
+
 /** Nika: says a short message with the voice of the screen reader. */
 object NikaAskSpeak {
   @JvmStatic

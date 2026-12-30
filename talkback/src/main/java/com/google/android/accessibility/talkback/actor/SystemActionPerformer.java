@@ -79,6 +79,18 @@ public final class SystemActionPerformer {
       return true;
     }
 
+    // Nika 857: her own list of the recent apps, when the person chose it.
+    if (id == AccessibilityService.GLOBAL_ACTION_RECENTS
+        && com.google.android.accessibility.talkback.nikafocus.NikaRecentList.openInstead(service)) {
+      return true;
+    }
+
+    // Nika 859: the picture goes on to the app that the person chose.
+    if (id == AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
+        && com.google.android.accessibility.talkback.nikafocus.NikaShotShare.take(service)) {
+      return true;
+    }
+
     // AccessibilityService.GLOBAL_ACTION_KEYCODE_HEADSETHOOK won't be displayed in the list until S
     // TODO remove this headset check in S
     if (FeatureSupport.supportGetSystemActions(service)

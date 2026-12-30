@@ -3,7 +3,7 @@
     <string name="nika_hf_title">Справка и отзывы</string>
     <string name="nika_hf_summary">Группа в Telegram, написать разработчику, руководство</string>
     <string name="nika_up_title">Обновления</string>
-    <string name="nika_up_summary">Автоматическая проверка и проверить сейчас</string>
+    <string name="nika_up_summary">Автоматическая и ручная проверка</string>
     <string name="nika_key_vol_up_lock">Громкость вверх на заблокированном экране</string>
     <string name="nika_key_vol_down_lock">Громкость вниз на заблокированном экране</string>
     <string name="nika_clock_sw_progress_title">Озвучивать секундомер каждые</string>

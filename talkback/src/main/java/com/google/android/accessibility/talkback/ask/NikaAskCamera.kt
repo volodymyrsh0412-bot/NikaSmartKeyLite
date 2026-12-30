@@ -78,6 +78,36 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
 
   @Volatile private var torchOn = false
   @Volatile var autoTorch = true
+
+  /** Nika 852: a document needs a bigger picture than the talk with the helper. */
+  var bigPicture = false
+
+  /** Nika 853: the front camera, for the selfie. Set before [open]. */
+  var front = false
+
+  /** Nika 853: the faces that the camera itself finds, in the coordinates of the whole sensor, with its width and height. */
+  @Volatile var onFaces: ((Array<Rect>, Int, Int) -> Unit)? = null
+
+  /** Nika 853: whether this camera finds faces itself; known after [open]. */
+  @Volatile var findsFaces = false
+    private set
+  private var faceMode = CaptureRequest.STATISTICS_FACE_DETECT_MODE_OFF
+  private var activeArray: Rect? = null
+
+  /** Nika 853: the facing of the open camera and the angle of its sensor. */
+  val isFront: Boolean
+    get() = frontOpen
+  @Volatile private var frontOpen = false
+  val sensorAngle: Int
+    get() = sensorOrientation
+
+  /** Nika 852: the brightness of a small picture as the sensor sees it, with its sides and the angle of the sensor. */
+  @Volatile var onLuma: ((ByteArray, Int, Int, Int) -> Unit)? = null
+  @Volatile private var lastLuma = 0L
+  @Volatile private var lastFaces = 0L
+
+  /** Nika 852: how the phone is turned in the hand (0, 90, 180, 270 clockwise), or -1: as the screen is turned. */
+  @Volatile var held = -1
   @Volatile private var frameIntervalMs = 0L
   @Volatile private var lastFrame = 0L
   @Volatile private var photoWaiter: ((ByteArray?) -> Unit)? = null
@@ -104,9 +134,10 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
   }
 
   private fun pickCamera(): String? {
+    val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
     for (id in manager.cameraIdList) {
       val chars = manager.getCameraCharacteristics(id)
-      if (chars.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK) return id
+      if (chars.get(CameraCharacteristics.LENS_FACING) == want) return id
     }
     return manager.cameraIdList.firstOrNull()
   }
@@ -146,10 +177,21 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
       cameraId = id
       val chars = manager.getCameraCharacteristics(id)
       sensorOrientation = chars.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+      frontOpen = chars.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
+      // Nika 853: the camera's own faces, when it finds them.
+      val fm = chars.get(CameraCharacteristics.STATISTICS_INFO_AVAILABLE_FACE_DETECT_MODES)
+      val fmax = chars.get(CameraCharacteristics.STATISTICS_INFO_MAX_FACE_COUNT) ?: 0
+      faceMode =
+        if (fm == null || fmax <= 0) CaptureRequest.STATISTICS_FACE_DETECT_MODE_OFF
+        else if (fm.contains(CaptureRequest.STATISTICS_FACE_DETECT_MODE_SIMPLE)) CaptureRequest.STATISTICS_FACE_DETECT_MODE_SIMPLE
+        else if (fm.contains(CaptureRequest.STATISTICS_FACE_DETECT_MODE_FULL)) CaptureRequest.STATISTICS_FACE_DETECT_MODE_FULL
+        else CaptureRequest.STATISTICS_FACE_DETECT_MODE_OFF
+      activeArray = chars.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+      findsFaces = faceMode != CaptureRequest.STATISTICS_FACE_DETECT_MODE_OFF && activeArray != null
       val afModes = chars.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
       afContinuous = afModes != null && afModes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
       val map = chars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-      readerSize = chooseSize(map?.getOutputSizes(ImageFormat.YUV_420_888), 1280, 960)
+      readerSize = if (bigPicture) chooseSize(map?.getOutputSizes(ImageFormat.YUV_420_888), 2592, 1944) else chooseSize(map?.getOutputSizes(ImageFormat.YUV_420_888), 1280, 960)
       videoSize = chooseSize(map?.getOutputSizes(MediaRecorder::class.java), 1920, 1080)
       val t = HandlerThread("nika-ask-camera")
       t.start()
@@ -161,6 +203,7 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
       reader = r
       openedAt = SystemClock.elapsedRealtime()
       darkChecks = 0
+      mine.add(id) // Nika 853: the hints for faces do not count Nika's own camera
       manager.openCamera(
         id,
         object : CameraDevice.StateCallback() {
@@ -177,6 +220,7 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
             device = null
             opened = false
             listener.onProblem("the camera was disconnected")
+            mine.remove(id)
             fireReady(false)
           }
 
@@ -185,6 +229,7 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
             device = null
             opened = false
             listener.onProblem("camera error " + error)
+            mine.remove(id)
             fireReady(false)
           }
         },
@@ -192,6 +237,7 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
       )
     } catch (e: Exception) {
       listener.onProblem("the camera did not open: " + e)
+      cameraId?.let { mine.remove(it) }
       fireReady(false)
     }
   }
@@ -241,6 +287,30 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
       recordSurface?.let { b.addTarget(it) }
       if (afContinuous) b.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
       b.set(CaptureRequest.FLASH_MODE, if (torchOn) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF)
+      // Nika 853: the faces of the camera itself, only when someone asks for them.
+      val faces = onFaces
+      val area = activeArray
+      if (faces != null && findsFaces && area != null) {
+        b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, faceMode)
+        s.setRepeatingRequest(
+          b.build(),
+          object : CameraCaptureSession.CaptureCallback() {
+            override fun onCaptureCompleted(cs: CameraCaptureSession, rq: CaptureRequest, result: android.hardware.camera2.TotalCaptureResult) {
+              val f = result.get(android.hardware.camera2.CaptureResult.STATISTICS_FACES) ?: return
+              val now = SystemClock.elapsedRealtime()
+              if (now - lastFaces < 300L) return
+              lastFaces = now
+              try {
+                onFaces?.invoke(Array(f.size) { Rect(f[it].bounds).apply { offset(-area.left, -area.top) } }, area.width(), area.height())
+              } catch (e: Exception) {
+                // one lost result does not matter
+              }
+            }
+          },
+          handler,
+        )
+        return
+      }
       s.setRepeatingRequest(b.build(), null, handler)
     } catch (e: Exception) {
       listener.onProblem("the camera request failed: " + e)
@@ -259,6 +329,9 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
   }
 
   private fun rotationDegrees(): Int {
+    // Nika 853: the front camera turns the other way, as the usual formula of Android for photos.
+    if (held >= 0 && frontOpen) return ((sensorOrientation - held) % 360 + 360) % 360
+    if (held >= 0) return (sensorOrientation + held) % 360
     return try {
       val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
       @Suppress("DEPRECATION") val rot = wm.defaultDisplay.rotation
@@ -282,6 +355,12 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
       image = img
       val now = SystemClock.elapsedRealtime()
       val waiter = photoWaiter
+      onLuma?.let {
+        if (now - lastLuma >= 220L) {
+          lastLuma = now
+          small(img, it)
+        }
+      }
       val dueFrame = frameIntervalMs > 0L && now - lastFrame >= frameIntervalMs
       val dueDark = autoTorch && !torchOn && darkChecks < 2 && now - openedAt >= (if (darkChecks == 0) 800L else 1600L)
       if (waiter == null && !dueFrame && !dueDark) return
@@ -310,6 +389,27 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
     } finally {
       image?.close()
     }
+  }
+
+  /** Nika 852: every n-th point of the brightness, about 640 points wide. */
+  private fun small(image: Image, to: (ByteArray, Int, Int, Int) -> Unit) {
+    val p = image.planes[0]
+    val k = (image.width / 640).coerceAtLeast(1)
+    val w = image.width / k
+    val h = image.height / k
+    val out = ByteArray(w * h)
+    val row = ByteArray(p.rowStride)
+    val b = p.buffer.duplicate()
+    for (y in 0 until h) {
+      b.position(y * k * p.rowStride)
+      val n = minOf(row.size, b.remaining())
+      b.get(row, 0, n)
+      for (x in 0 until w) {
+        val i = x * k * p.pixelStride
+        if (i < n) out[y * w + x] = row[i]
+      }
+    }
+    to(out, w, h, sensorOrientation)
   }
 
   private fun meanLuma(image: Image): Int {
@@ -542,6 +642,7 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
   fun close() {
     if (recording) stopRecording()
     opened = false
+    cameraId?.let { id -> NikaPlusMain.postDelayed({ mine.remove(id) }, 1500L) }
     try {
       session?.close()
     } catch (e: Exception) {
@@ -568,5 +669,11 @@ class NikaAskCamera(private val context: Context, private val listener: Listener
     thread = null
     handler = null
     torchOn = false
+  }
+
+  companion object {
+    /** Nika 853: the cameras that Nika opened itself. A moment later after closing, so that the system's news comes first. */
+    @JvmField val mine: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+    private val NikaPlusMain = Handler(android.os.Looper.getMainLooper())
   }
 }

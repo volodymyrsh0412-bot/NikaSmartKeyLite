@@ -104,6 +104,18 @@
       android:key="nika_ca_lang"
       android:summary="%s"
       android:title="@string/nika_ca_lang_title" />
+  <!-- Lite 43 (SmartKey 125) -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="true"
+      android:key="nika_sk_call_speaker_focus"
+      android:summary="@string/nika_sk_spk_summary"
+      android:title="@string/nika_sk_spk_title" />
+  <!-- Lite 43 (Nika 859/860): "Quick start of speech", Android 11 and newer. -->
+  <com.google.android.accessibility.talkback.preference.base.NikaFromRSwitchPreference
+      android:defaultValue="false"
+      android:key="nika_pl_bt_fast_start"
+      android:summary="@string/nika_859_fast_s"
+      android:title="@string/nika_859_fast" />
   <ListPreference android:key="nika_light" android:defaultValue="auto" android:title="@string/nika_light_title" android:summary="%s" android:entries="@array/nika_light_entries" android:entryValues="@array/nika_light_values" />
   <com.google.android.accessibility.talkback.preference.base.NikaLockedTtsPreference android:key="nika_locked_tts" android:defaultValue="" android:title="@string/nika_locked_tts_title" android:summary="%s" />
 </PreferenceScreen>

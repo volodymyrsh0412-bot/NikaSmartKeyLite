@@ -414,6 +414,10 @@ public class FeedbackController {
         || !hasSound(resId)) {
       return;
     }
+    // SmartKey 125: no short sounds of Nika on a silent phone or on vibration; the vibration has played already.
+    if (com.google.android.accessibility.utils.NikaQuietSounds.blocks(mContext, resourceName(resId))) {
+      return;
+    }
     LogUtils.v(TAG, "playAuditory() resId=%d eventId=%s", resId, eventId);
 
     final float adjustedVolume = ignoreVolumeAdjustment ? volume : volume * mVolumeAdjustment;
@@ -456,6 +460,10 @@ public class FeedbackController {
         || resId == 0
         || isMuted(mMutedAuditoryNames, resId)
         || !hasSound(resId)) {
+      return;
+    }
+    // SmartKey 125: the same on a silent phone for the sounds with a place, in 3D too.
+    if (com.google.android.accessibility.utils.NikaQuietSounds.blocks(mContext, resourceName(resId))) {
       return;
     }
     LogUtils.v(TAG, "playAuditory() resId=%d x=%.2f y=%.2f eventId=%s", resId, x, y, eventId);

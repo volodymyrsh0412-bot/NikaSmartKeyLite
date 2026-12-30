@@ -2,7 +2,7 @@
 <resources>
     <string name="nika_up_mode_title">Во время обновления</string>
     <string name="nika_up_step_title">Говорить проценты каждые</string>
-    <string name="nika_up_percent_said">%1$d процентов</string>
+    <string name="nika_up_percent_said">%1$d %%</string>
     <string name="nika_up_installing">Загружено. Устанавливаю, подождите.</string>
     <string-array name="nika_up_mode_entries">
         <item>Только голос</item>

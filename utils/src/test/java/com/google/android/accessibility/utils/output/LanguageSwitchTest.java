@@ -107,4 +107,22 @@ public class LanguageSwitchTest {
     assertEquals(
         List.of(new Run(0, 9, us), new Run(15, 20, GERMAN)), LanguageSwitch.spokenRuns(runs));
   }
+
+  @Test
+  public void needlessChangesOfTheLanguageAreLeftOut() {
+    Locale uk = Locale.forLanguageTag("uk");
+    Locale ukUa = Locale.forLanguageTag("uk-UA");
+    Locale ru = Locale.forLanguageTag("ru-RU");
+    // The same language with and without a country.
+    assertEquals(ukUa, LanguageSwitch.withoutNeedlessChange("слово", uk, ukUa, ru, false));
+    assertEquals(uk, LanguageSwitch.withoutNeedlessChange("слово", ukUa, uk, ru, false));
+    assertNull(LanguageSwitch.withoutNeedlessChange("слово", Locale.forLanguageTag("ru"), null, ru, false));
+    // A digit does not take the voice away from its own language, but a word does.
+    assertNull(LanguageSwitch.withoutNeedlessChange("5", ukUa, null, ru, false));
+    assertEquals(ukUa, LanguageSwitch.withoutNeedlessChange("п'ять", ukUa, null, ru, false));
+    // Back to the voice's own language, two countries and a chosen language are as before.
+    assertNull(LanguageSwitch.withoutNeedlessChange("слово", null, ukUa, ru, false));
+    assertEquals(Locale.UK, LanguageSwitch.withoutNeedlessChange("word", Locale.UK, Locale.US, ru, false));
+    assertEquals(ukUa, LanguageSwitch.withoutNeedlessChange("5", ukUa, null, ru, true));
+  }
 }

@@ -251,7 +251,7 @@ object NikaQuickActions {
   private fun shareScreen(service: TalkBackService) =
     NikaShot.take(service, -1, service.mainExecutor) { whole, state ->
       if (whole == null) say(service, service.getString(NikaBeMyEyes.noPicture(state)))
-      else if (!share(service, whole, "")) say(service, service.getString(R.string.nika_share_failed))
+      else NikaShotShare.give(service, whole)
     }
 
   /** Gives the picture to [app], or shows the list "Share" when it is empty. */

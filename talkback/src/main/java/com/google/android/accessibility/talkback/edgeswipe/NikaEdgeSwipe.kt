@@ -334,6 +334,8 @@ class NikaEdgeSwipe(
 
   /** Plays a short sine tone. */
   private fun beep(freq: Int, ms: Int) {
+    // SmartKey 125: the side gestures and the swipe from the bottom make no sound on a silent phone or on vibration.
+    if (com.google.android.accessibility.utils.NikaQuietSounds.blocks(context, "edge_swipe")) return
     try {
       val rate = 22050
       val n = rate * ms / 1000

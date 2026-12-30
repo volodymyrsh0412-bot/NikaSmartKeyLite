@@ -80,9 +80,21 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     populateActionItems();
   }
 
+  /** SmartKey 125 (Lite 43): what the key already does (while typing, during a call, in a pair), shown after the action. */
+  @Nullable public String nikaNote;
+
+  /** SmartKey 125 (Lite 43): the text of the action that is on the key now. */
+  public String nikaActionText() {
+    return getCurrentActionText();
+  }
+
   @Override
   public CharSequence getSummary() {
-    return getCurrentActionText();
+    String text = getCurrentActionText();
+    if (nikaNote != null && !nikaNote.isEmpty()) {
+      return text + ". " + nikaNote;
+    }
+    return text;
   }
 
   @Override

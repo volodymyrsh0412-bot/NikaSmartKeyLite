@@ -56,7 +56,7 @@ object NikaCallActions {
       "микрофон", "выключить микрофон", "включить микрофон", "мікрофон", "вимкнути мікрофон", "увімкнути мікрофон",
       "mute", "unmute", "microphone", "mikrofon", "мікрафон",
     )
-  private val SPEAKER_NAMES =
+  internal val SPEAKER_NAMES =
     setOf(
       "динамик", "громкая связь", "динамік", "гучний зв'язок", "гучномовець", "speaker", "speakerphone",
       "głośnik", "гучнагаварыцель",
@@ -382,7 +382,7 @@ object NikaCallActions {
     return null
   }
 
-  private fun click(service: TalkBackService, node: AccessibilityNodeInfo): Boolean {
+  internal fun click(service: TalkBackService, node: AccessibilityNodeInfo): Boolean {
     val metrics = service.resources.displayMetrics
     val maxW = metrics.widthPixels * 0.6f
     val maxH = metrics.heightPixels * 0.25f

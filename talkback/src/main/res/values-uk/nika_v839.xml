@@ -31,7 +31,7 @@
   <string name="nika_lk_no">Ні</string>
   <string name="nika_lk_got">Ключі отримано: %1$s</string>
   <string name="nika_lk_done">Годинник отримав ключі</string>
-  <string name="nika_lk_volume">Телефон: %1$d відсотків</string>
+  <string name="nika_lk_volume">Телефон: %1$d %%</string>
   <string name="nika_wa_button_n">Кнопка %1$d</string>
   <string name="nika_wa_button_app2">Ніка: кнопка 2</string>
   <string name="nika_wa_button_app3">Ніка: кнопка 3</string>

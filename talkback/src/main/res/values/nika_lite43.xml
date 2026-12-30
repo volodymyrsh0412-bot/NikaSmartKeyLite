@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="nika_sk_spk_title">Focus on the speaker during a call</string>
+    <string name="nika_sk_spk_summary">When a call begins, the focus goes once to the speaker button, and the center key turns the speaker on</string>
+    <string name="nika_pl_yes">Yes</string>
+    <string name="nika_pl_no">No</string>
+    <string name="nika_pl_close">Close</string>
+    <string name="nika_lr_title">Apps where the lock is taken off for a moment</string>
+    <string name="nika_lr_save">Save</string>
+    <string name="nika_lr_none">None yet</string>
+    <string name="nika_lr_clear">Clear all</string>
+    <string name="nika_kt_title">Check a key</string>
+    <string name="nika_kt_summary">Press and hold a key, and Nika says whether the press and the hold reach it</string>
+    <string name="nika_kt_start">Press the key you want to check, then hold it. To close, press Back.</string>
+    <string name="nika_kt_press">%1$s: the press reaches Nika. Now hold this key.</string>
+    <string name="nika_kt_none">If you pressed a key and Nika says nothing, the phone itself takes this key.</string>
+    <string name="nika_kt_hold_lost">%1$s: the press reaches Nika, the hold does not. If you held the key, the phone itself takes its hold.</string>
+    <string name="nika_kt_hold">%1$s: the hold reaches Nika.</string>
+    <string name="nika_kt_center">Center key</string>
+    <string name="nika_kbz_w_space">a space or the digit 0</string>
+    <string name="nika_kbz_w_signs">punctuation marks</string>
+    <string name="nika_kbz_w_newline">a new line</string>
+    <string name="nika_kbz_w_letters">typing letters</string>
+    <string name="nika_kbz_w_lang">changing the typing language</string>
+    <string name="nika_kbz_w_del">deleting a character</string>
+    <string name="nika_kbz_w_cursor">moving the cursor and choosing a word</string>
+    <string name="nika_kbz_w_clear">deleting all the text</string>
+    <string name="nika_kbz_w_case">capital or small letters</string>
+    <string name="nika_kbz_title">Key</string>
+    <string name="nika_kbz_t9">While typing text this is %1$s. Outside a text field your action will work.</string>
+    <string name="nika_kbz_s_t9">While typing: %1$s</string>
+    <string name="nika_kbz_s_pair">In the pair \"%1$s\"</string>
+    <string name="nika_kbz_s_call">During a call it goes to the phone</string>
+    <string name="nika_kbz_replace">Replace</string>
+    <string name="nika_kbz_pair">This key is in the pair \"%1$s\", which already has an action. When both keys are pressed together, the action of the pair works.</string>
+    <string name="nika_kbz_now">Now here: %1$s. Replace?</string>
+    <string name="nika_kbz_next">Next</string>
+    <string name="nika_kbz_cancel">Cancel</string>
+    <string name="nika_kbz_call">During a call and while dialing a number, a short press of this key goes to the phone. The hold does your action.</string>
+    <string name="nika_cc_speaker_on">The speaker is on</string>
+    <string name="nika_cc_speaker_off">The speaker is off</string>
+    <string name="nika_859_shot_s">Choose one or more apps, for example a messenger. After the command \"Screenshot\" Nika opens the app with the picture already in it, and with several apps asks which one. You choose the chat and press \"Send\" yourself. Without a choice everything stays as before.</string>
+    <string name="nika_859_shot_other">Another app</string>
+    <string name="nika_859_shot">Where to send a screenshot</string>
+    <string name="nika_859_fast_s">Nika leaves out the silence before the first word, keeps the sound ready and plays short phrases that are often repeated from the memory. Works while \"Low-latency audio\" is on. Uses a little more battery. If the first sound of words is cut, turn this off.</string>
+    <string name="nika_859_fast">Quick start of speech</string>
+    <string name="nika_857_rec_title">Recent apps</string>
+    <string name="nika_857_rec_open">Open the usual ones of the phone</string>
+    <string name="nika_853_quiet_title">Nika\'s sounds when the phone is silent</string>
+    <string name="nika_853_quiet_sum">On silent or vibrate the chosen sounds stay quiet, vibration and speech remain. Now: %s</string>
+    <string name="nika_8533_apps_count">Programs chosen: %d</string>
+    <string-array name="nika_857_rec_values" translatable="false"><item>phone</item><item>nika</item></string-array>
+    <string-array name="nika_857_rec_entries">
+        <item>The usual ones of the phone</item>
+        <item>Nika\'s list</item>
+    </string-array>
+    <string-array name="nika_853_quiet_values" translatable="false"><item>gestures</item><item>all</item><item>keep</item></string-array>
+    <string-array name="nika_853_quiet_entries">
+        <item>Without gesture sounds</item>
+        <item>Without all short sounds</item>
+        <item>Keep all</item>
+    </string-array>
+    <string name="nika_853_face_up">Phone higher</string>
+    <string name="nika_853_face_right">Phone to the right</string>
+    <string name="nika_853_face_one">One face</string>
+    <string name="nika_853_face_none">No face is seen</string>
+    <string name="nika_853_face_level">Hold it level</string>
+    <string name="nika_853_face_left">Phone to the left</string>
+    <string name="nika_853_face_good">Good, hold it like this</string>
+    <string name="nika_853_face_farther">Farther</string>
+    <string name="nika_853_face_down">Phone lower</string>
+    <string name="nika_853_face_dark">Dark</string>
+    <string name="nika_853_face_count">Faces: %1$d</string>
+    <string name="nika_853_face_closer">Closer</string>
+    <string name="nika_8533_face_up_right">Higher and to the right</string>
+    <string name="nika_8533_face_up_left">Higher and to the left</string>
+    <string name="nika_8533_face_down_right">Lower and to the right</string>
+    <string name="nika_8533_face_down_left">Lower and to the left</string>
+    <string name="nika_lite43_photo_act">Photo with hints</string>
+    <string name="nika_lite43_photo_title">Photo with hints</string>
+    <string name="nika_lite43_take">Take a photo</string>
+    <string name="nika_lite43_other">Other camera</string>
+    <string name="nika_lite43_front">Front camera</string>
+    <string name="nika_lite43_back">Back camera</string>
+    <string name="nika_lite43_one_cam">This phone has one camera</string>
+    <string name="nika_lite43_no_cam">This phone has no camera</string>
+    <string name="nika_lite43_cam_denied">Without the camera a photo is not possible</string>
+    <string name="nika_lite43_cam_fail">The camera did not open</string>
+    <string name="nika_lite43_taking">Taking the photo</string>
+    <string name="nika_lite43_saved">Photo saved in Pictures, folder Nika</string>
+    <string name="nika_lite43_not_saved">The photo did not work, try again</string>
+    <string name="nika_lite43_keys_one">Center key: photo. 0: these keys. Back: close.</string>
+    <string name="nika_lite43_keys_two">Center key: photo. 3: other camera. 0: these keys. Back: close.</string>
+    <string name="nika_lite43_saved_old">Photo saved in the folder of Nika: Android, data, then the folder of Nika SmartKey Lite, files, Pictures</string>
+</resources>

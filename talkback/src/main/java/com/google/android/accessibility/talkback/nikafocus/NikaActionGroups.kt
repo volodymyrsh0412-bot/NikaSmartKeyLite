@@ -63,6 +63,7 @@ object NikaActionGroups {
       NikaQuickActions.LOCATION, NikaQuickActions.NFC, NikaValueActions.SETTING_NEXT, NikaValueActions.SETTING_PREV,
       NikaValueActions.VALUE_NEXT, NikaValueActions.VALUE_PREV, NikaValueActions.SLIDER_UP, NikaValueActions.SLIDER_DOWN -> PHONE
       NikaV129Actions.TOUCH_LOCK -> PHONE
+      com.google.android.accessibility.talkback.plus.NikaLitePhoto.ACTION -> PHONE
       NikaDeleteActions.BACK, NikaDeleteActions.FWD, NikaDeleteActions.WORD_BACK, NikaDeleteActions.WORD_FWD -> TEXT
       NikaMacroActions.HOLD_FOCUS -> FOCUS
       else ->
@@ -84,7 +85,7 @@ object NikaActionGroups {
     // SmartKey 123: the actions of the speech are in the group of the speech; Be My Eyes is only on a phone that has it.
     val other = setOf(NikaV129Actions.RESET_SPEECH, NikaV129Actions.SPEECH_VOL_UP, NikaV129Actions.SPEECH_VOL_DOWN)
     val calls = NikaMacroActions.CALLS.map { it.value }.toSet()
-    val mine = all.filter { it.first !in other && (it.first != NikaBeMyEyes.CALL || NikaDescribe.hasEyes(context)) }.filter { (if (it.first in calls) CALLS else groupOf(it.first)) == group }
+    val mine = all.filter { it.first !in other && (it.first != NikaBeMyEyes.CALL || NikaDescribe.hasEyes(context)) && (it.first != com.google.android.accessibility.talkback.plus.NikaLitePhoto.ACTION || com.google.android.accessibility.talkback.plus.NikaLitePhoto.hasCamera(context)) }.filter { (if (it.first in calls) CALLS else groupOf(it.first)) == group }
     // The calls of the phone are first, the volunteer is after them.
     val sorted = if (group == CALLS) mine.sortedBy { if (it.first in calls) 0 else 1 } else mine
     return sorted.map { arrayOf(it.first, context.getString(it.second)) }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="nika_clock_title">Годинник, таймер і секундомір</string>
-    <string name="nika_clock_summary">Говорячий годинник з тихими годинами, таймер зворотного відліку, секундомір</string>
+    <string name="nika_clock_summary">Годинник, що говорить, тихий час, таймер, секундомір</string>
     <string name="nika_clock_cat_clock">Говорячий годинник</string>
     <string name="nika_clock_cat_timer">Таймер</string>
     <string name="nika_clock_enabled_title">Говорити час за розкладом</string>

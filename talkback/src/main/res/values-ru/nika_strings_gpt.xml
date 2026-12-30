@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nika_gpt_title">GPT Live</string>
-    <string name="nika_gpt_set_provider">Кто разговаривает в разговоре</string>
+    <string name="nika_gpt_set_provider">С кем разговор</string>
     <string name="nika_gpt_prov_gemini">Gemini: бесплатный ключ, кадры с камеры</string>
     <string name="nika_gpt_prov_gpt">OpenAI GPT Live: платно, живое видео с камеры</string>
     <string name="nika_gpt_set_keys">Ключ OpenAI</string>
@@ -69,7 +69,7 @@
     <string name="nika_gpt_cam_problem">Без видео: %1$s</string>
     <string name="nika_gpt_cam_ended">камера перестала работать</string>
     <string name="nika_gpt_cam_denied">У Ники нет разрешения на камеру</string>
-    <string name="nika_gpt_cam_busy">камеру заняла другая программа</string>
+    <string name="nika_gpt_cam_busy">камеру заняло другое приложение</string>
     <string name="nika_gpt_video_rejected">GPT не принял видео с этого телефона. Разговор идёт без видео</string>
     <string name="nika_gpt_video_rejected_short">GPT не принимает видео.</string>
 </resources>

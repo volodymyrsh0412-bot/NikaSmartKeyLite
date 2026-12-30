@@ -9,7 +9,7 @@
     <string name="nika_keys_title">Для кнопочных смартфонов</string>
     <string name="nika_keys_summary">Действия для клавиш громкости, цифр, стрелок и других клавиш</string>
     <string name="nika_keys_enabled_title">Действия клавиш</string>
-    <string name="nika_keys_enabled_summary">Включает или выключает все действия клавиш ниже Кнопки громкости не зависят от этого переключателя.</string>
+    <string name="nika_keys_enabled_summary">Включает или выключает все действия клавиш ниже. Кнопки громкости не зависят от этого переключателя.</string>
     <string name="nika_keys_arrows_title">Стрелки без дополнительной клавиши</string>
     <string name="nika_keys_arrows_summary">Когда выключено, работают только комбинации с Alt и другими клавишами</string>
     <string name="nika_keys_skip_edit_title">В полях ввода не перехватывать клавиши</string>

@@ -13,14 +13,14 @@
     <string name="nika_mac_rename">Название: %1$s</string>
     <string name="nika_mac_record_on">Запись шагов включена (нажмите, чтобы выключить)</string>
     <string name="nika_mac_record_off">Запись шагов выключена (нажмите, чтобы включить)</string>
-    <string name="nika_mac_record_summary">Пока запись включена, действие жеста «Макрос: записать кнопку в фокусе» добавляет шаг «нажать» в этот макрос. Наведите фокус на кнопку в нужной программе и выполните это действие.</string>
+    <string name="nika_mac_record_summary">Пока запись включена, действие жеста «Макрос: записать кнопку в фокусе» добавляет шаг «нажать» в этот макрос. Наведите фокус на кнопку в нужном приложении и выполните это действие.</string>
     <string name="nika_mac_add_step">Добавить шаг</string>
     <string name="nika_mac_delete_macro">Удалить макрос</string>
     <string name="nika_mac_delete">Удалить</string>
     <string name="nika_mac_t_wait">Пауза (секунды)</string>
     <string name="nika_mac_t_say">Сказать фразу</string>
     <string name="nika_mac_t_type">Ввести текст в поле</string>
-    <string name="nika_mac_t_app">Открыть программу</string>
+    <string name="nika_mac_t_app">Открыть приложение</string>
     <string name="nika_mac_t_clicktext">Нажать кнопку по названию</string>
     <string name="nika_mac_t_global">Системная кнопка</string>
     <string name="nika_mac_g_back">Назад</string>
@@ -59,7 +59,7 @@
     <string name="nika_agent_enabled">Агент включён</string>
     <string name="nika_agent_settings">Настройки</string>
     <string name="nika_agent_perm_title">Разрешения</string>
-    <string name="nika_agent_perm_note">Если вы их не предоставите, Ника агент может работать неправильно</string>
+    <string name="nika_agent_perm_note">Если вы их не предоставите, агент Ники может работать неправильно</string>
     <string name="nika_agent_cmd_title">Команды</string>
     <string name="nika_feedback_choose_title">Как написать разработчику?</string>
     <string name="nika_feedback_by_email">По электронной почте</string>

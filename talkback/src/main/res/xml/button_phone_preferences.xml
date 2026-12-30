@@ -6,6 +6,12 @@
         android:defaultValue="true"
         android:title="@string/nika_keys_enabled_title"
         android:summary="@string/nika_keys_enabled_summary" />
+  <!-- SmartKey 125: press and hold a key, Nika says whether the press and the hold reach it. -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="nika_keys_test"
+        android:persistent="false"
+        android:title="@string/nika_kt_title"
+        android:summary="@string/nika_kt_summary" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:key="nika_keys_arrows"
         android:defaultValue="false"

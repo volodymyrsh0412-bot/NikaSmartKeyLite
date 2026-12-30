@@ -104,6 +104,44 @@ public final class LanguageSwitch {
     return (sameLanguage ? switchDialects : switchLanguages) ? marked : chosen;
   }
 
+  /**
+   * Nika 860: a change of the language makes the engine load another voice, which takes more than half a second with Google's.
+   * So there is no change where it would not be heard: between "uk" and "uk_UA", and for a text without letters, such as a
+   * digit of a keyboard.
+   *
+   * @param marked the language the text is to be spoken in, or null for the voice's own
+   * @param last the marked language the engine speaks now, or null for the voice's own
+   */
+  static @Nullable Locale withoutNeedlessChange(
+      CharSequence text, @Nullable Locale marked, @Nullable Locale last) {
+    return withoutNeedlessChange(text, marked, last, voiceLanguage, chosenLanguage != null);
+  }
+
+  static @Nullable Locale withoutNeedlessChange(
+      CharSequence text, @Nullable Locale marked, @Nullable Locale last, Locale own, boolean chosen) {
+    if (marked == null || marked.equals(last)) {
+      return marked;
+    }
+    if (last != null) {
+      return sameWithoutCountry(marked, last) ? last : marked;
+    }
+    if (chosen) {
+      return marked;
+    }
+    return sameWithoutCountry(marked, own) || !hasLetters(text) ? null : marked;
+  }
+
+  /** The same language and script, and at least one of the two does not name a country. */
+  private static boolean sameWithoutCountry(Locale a, Locale b) {
+    return a.getLanguage().equals(b.getLanguage())
+        && a.getScript().equals(b.getScript())
+        && (a.getCountry().isEmpty() || b.getCountry().isEmpty());
+  }
+
+  private static boolean hasLetters(CharSequence text) {
+    return text.codePoints().anyMatch(Character::isLetter);
+  }
+
   /** Returns the language text marked as {@code marked} is spoken in, which may be the voice's. */
   static Locale spokenLanguage(@Nullable Locale marked) {
     Locale toSpeak = localeToSpeak(marked);

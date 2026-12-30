@@ -9,7 +9,7 @@
     <string name="nika_keys_title">Dla telefon\u00f3w z przyciskami</string>
     <string name="nika_keys_summary">Akcje dla klawiszy g\u0142o\u015bno\u015bci, cyfr, strza\u0142ek i innych</string>
     <string name="nika_keys_enabled_title">Akcje klawiszy</string>
-    <string name="nika_keys_enabled_summary">W\u0142\u0105cza lub wy\u0142\u0105cza wszystkie akcje klawiszy poni\u017cej Klawisze głośności nie zależą od tego przełącznika.</string>
+    <string name="nika_keys_enabled_summary">W\u0142\u0105cza lub wy\u0142\u0105cza wszystkie akcje klawiszy poni\u017cej. Klawisze głośności nie zależą od tego przełącznika.</string>
     <string name="nika_keys_arrows_title">Strza\u0142ki bez modyfikatora</string>
     <string name="nika_keys_arrows_summary">Po wy\u0142\u0105czeniu dzia\u0142aj\u0105 tylko kombinacje z Alt i innymi modyfikatorami</string>
     <string name="nika_keys_skip_edit_title">Nie przechwytuj klawiszy w polach tekstowych</string>

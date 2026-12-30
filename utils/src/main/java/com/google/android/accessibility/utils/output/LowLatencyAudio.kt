@@ -219,6 +219,12 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
     private var lastActivity = SystemClock.uptimeMillis()
     // When this stream reached the front of the queue, or 0 before.
     private var headSince = 0L
+    // Nika 859: the silence before the first word that was left out, whether the first word has come, and the sound that is
+    // kept for the next time.
+    private var nikaLeft = 0
+    private var nikaVoiced = !NikaFastSpeech.on
+    private var nikaKey: String? = null
+    private var nikaKept: ArrayList<FloatArray>? = null
     // Word ranges by the output frame they start at.
     private val ranges = ArrayDeque<LongArray>()
 
@@ -284,7 +290,7 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
         if (finished) return
         val at =
           if (frame > 0 && inRate > 0) frame.toLong() * sampleRate / inRate else framesWritten
-        ranges += longArrayOf(at, start.toLong(), end.toLong())
+        ranges += longArrayOf(if (frame > 0) Math.max(0L, at - nikaLeft) else at, start.toLong(), end.toLong())
       }
     }
 
@@ -301,13 +307,58 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
         // A short utterance that is all silence, such as a pause or punctuation, says nothing
         // about whether the engine silenced its audio. Only SILENT_MS of silence does.
         resampler?.let { add(toStereo(it.flush(), inChannels)) }
+        if (framesWritten == 0L && nikaLeft > 0) {
+          // There was only silence: a moment of it stays, or it would look as if the engine gave no sound.
+          pending += FloatArray(sampleRate / 50)
+          framesWritten += sampleRate / 100
+        }
+        val kept = nikaKept
+        val key = nikaKey
+        if (kept != null && key != null && nikaVoiced) {
+          val whole = FloatArray(kept.sumOf { it.size })
+          var to = 0
+          for (k in kept) {
+            k.copyInto(whole, to)
+            to += k.size
+          }
+          NikaFastSpeech.store.put(key, whole, SystemClock.uptimeMillis())
+        }
+        nikaKept = null
         ended = true
         wake()
       }
     }
 
-    private fun add(frames: FloatArray) {
+    /** Nika 859: this sound will be kept under [key] when it is whole. */
+    fun nikaKeep(key: String) {
+      nikaKey = key
+      nikaKept = ArrayList()
+    }
+
+    /** Nika 859: a phrase from the memory, whole. */
+    fun nikaPlay(frames: FloatArray) {
+      synchronized(lock) {
+        if (finished) return
+        lastActivity = SystemClock.uptimeMillis()
+        pending += frames
+        framesWritten += frames.size / 2
+        ended = true
+        wake()
+      }
+    }
+
+    private fun nikaTrim(frames: FloatArray): FloatArray {
+      if (nikaVoiced) return frames
+      val cut = NikaFastSpeech.leadingSilence(frames, sampleRate * 2 / 5 - nikaLeft, sampleRate / 100)
+      nikaLeft += cut
+      if (cut * 2 < frames.size) nikaVoiced = true
+      return if (cut == 0) frames else frames.copyOfRange(cut * 2, frames.size)
+    }
+
+    private fun add(all: FloatArray) {
+      val frames = nikaTrim(all)
       if (frames.isEmpty()) return
+      nikaKept?.add(frames)
       pending += frames
       framesWritten += frames.size / 2
       wake()
@@ -997,6 +1048,9 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
      */
     @JvmStatic fun isMicrophoneInUse(): Boolean = microphoneInUse
 
+    /** SmartKey 126 (Nika 860): called when the microphone comes into use, on any thread. */
+    @Volatile var onMicrophone: (() -> Unit)? = null
+
     /**
      * Tells the players whether an app is recording from the microphone, so that while one is,
      * their tracks pause soon after each sound rather than running on in silence.
@@ -1004,6 +1058,7 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
     @JvmStatic
     fun setMicrophoneInUse(inUse: Boolean) {
       microphoneInUse = inUse
+      if (inUse) onMicrophone?.invoke()
     }
 
     @JvmStatic

@@ -10,7 +10,7 @@
     <string name="nika_sv_default">По умолчанию</string>
     <string name="nika_sv_loading">Загружаю голоса…</string>
     <string name="nika_sv_novoices">Голоса не найдены</string>
-    <string name="nika_sv_note">Отдельно настрой озвучивание уведомлений и говорящих часов. Если ничего не менять, они говорят так же, как всё в Nika.</string>
+    <string name="nika_sv_note">Отдельно настройте озвучивание уведомлений и говорящих часов. Если ничего не менять, они говорят так же, как всё в Нике.</string>
     <string name="nika_vc_lang_auto">Автоматически (как у телефона)</string>
     <string name="nika_vc_mode_title">Как звонить</string>
     <string name="nika_vc_mode_phone">Сразу через телефон, без вопроса</string>

@@ -22,9 +22,9 @@
     <string name="nika_app_g_3_tap">Дотик, 3 пальці</string>
     <string name="nika_app_g_3_dtap">Подвійний дотик, 3 пальці</string>
     <string name="nika_mo_title">Порядок пунктів меню</string>
-    <string name="nika_mo_summary">Переставляйте пункти меню Nika. Спершу один раз відкрийте меню, щоб список з’явився.</string>
+    <string name="nika_mo_summary">Переставляйте пункти меню Ніки. Спершу один раз відкрийте меню, щоб список з’явився.</string>
     <string name="nika_mo_cat_title">Пункти меню</string>
-    <string name="nika_mo_empty">Відкрийте меню Nika один раз і поверніться сюди: пункти з’являться в цьому списку.</string>
+    <string name="nika_mo_empty">Відкрийте меню Ніки один раз і поверніться сюди: пункти з’являться в цьому списку.</string>
     <string name="nika_mo_up">Перемістити вище</string>
     <string name="nika_mo_down">Перемістити нижче</string>
     <string name="nika_mo_hide">Прибрати з меню</string>
@@ -50,8 +50,8 @@
     <string name="nika_act_focus_toggle">Перемкнути фокус: поле введення і клавіатура</string>
     <string name="nika_act_gem_learn_live">Gemini: запам’ятати кнопку у фокусі як Live</string>
     <string name="nika_act_gem_learn_video">Gemini: запам’ятати кнопку у фокусі як відео</string>
-    <string name="nika_act_gem_learn_screen">Gemini: запам’ятати кнопку у фокусі як показати екран</string>
+    <string name="nika_act_gem_learn_screen">Gemini: запам’ятати кнопку у фокусі як кнопку «Показати екран»</string>
     <string name="nika_act_gem_learn_text">Gemini: запам’ятати поле у фокусі як текст</string>
-    <string name="nika_gem_learned">Запам’ятав кнопку: %1$s</string>
+    <string name="nika_gem_learned">Запам’ятала кнопку: %1$s</string>
     <string name="nika_gem_learn_none">Немає кнопки у фокусі. Спершу наведіть фокус на кнопку в додатку Gemini.</string>
 </resources>

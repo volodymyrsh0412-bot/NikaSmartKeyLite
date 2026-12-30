@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nika_speech_vol_now" formatted="true">Гучність мовлення %d відсотків</string>
+    <string name="nika_speech_vol_now" formatted="true">Гучність мовлення %d %%</string>
     <string name="nika_speech_vol_missing">Налаштування гучності мовлення в цій версії не знайдено</string>
     <string name="nika_recent_none">Інших нещодавніх додатків поки немає</string>
     <string name="nika_recent_now" formatted="true">%1$s, %2$d з %3$d</string>

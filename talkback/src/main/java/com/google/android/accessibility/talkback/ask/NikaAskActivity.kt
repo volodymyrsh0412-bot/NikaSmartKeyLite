@@ -38,7 +38,7 @@ class NikaAskActivity : Activity() {
     val need = ArrayList<String>()
     val wantsCamera = cmd == "live" || cmd == "camera_once" || cmd == "photo" || cmd == "video_start"
     val wantsMic = cmd == "live" || cmd == "voice" || cmd == "screen_live" || cmd == "video_start"
-    if (wantsCamera && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA)
+    if (NikaAskNoCam.ON && wantsCamera && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA)
     if (wantsMic && !has(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO)
     if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) need.add(Manifest.permission.POST_NOTIFICATIONS)
     val prefs = NikaAskSettings.prefs(this)

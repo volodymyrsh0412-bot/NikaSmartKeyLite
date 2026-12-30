@@ -52,6 +52,6 @@
   <string name="nika_bme_by_hand">Не нашла кнопку. Нажмите её сами в Be My Eyes</string>
   <string name="nika_bme_none">Be My Eyes не установлена. Открыть её в Google Play?</string>
   <string name="nika_bme_open_store">Открыть</string>
-  <string name="nika_shot_secure">Эта программа не разрешает снимки экрана</string>
+  <string name="nika_shot_secure">Это приложение не разрешает снимки экрана</string>
   <string name="nika_shot_curtain">На этом Android сначала покажите экран</string>
 </resources>

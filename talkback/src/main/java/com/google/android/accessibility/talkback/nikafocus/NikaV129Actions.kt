@@ -96,6 +96,7 @@ object NikaV129Actions {
 
   /** Two quick calls of "Recent apps" bring the previous app to the front. */
   private fun lastApp(service: TalkBackService) {
+    NikaRecentList.letSystem()
     service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
     handler.postDelayed({ service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS) }, 400L)
   }
@@ -204,6 +205,7 @@ object NikaV129Actions {
   /** Called for every accessibility event: remembers the order in which the apps were used. */
   @JvmStatic
   fun onEvent(service: TalkBackService, event: AccessibilityEvent?) {
+    NikaRecentList.onEvent(service, event) // Nika 857
     try {
       if (event != null) trackEdit(event)
       if (event == null || browsing || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -546,6 +548,31 @@ object NikaV129Actions {
     return true
   }
 
+  // SmartKey 125: the lock is off for a moment for an action of a key that an app takes only without it (NikaLockRetry).
+  private var momentOpen = false
+
+  /** SmartKey 125: the touch screen is locked now. */
+  @JvmStatic fun touchLocked(): Boolean = lockView != null
+
+  /** SmartKey 125: the lock lets everything through for a moment, in both ways of the lock. True if it was opened. */
+  @JvmStatic
+  fun openForMoment(service: TalkBackService): Boolean {
+    if (lockView == null || momentOpen) return false
+    if (!ownGestureStart(service)) return false
+    momentOpen = true
+    if (lockPassthrough) setPassthrough(service, false)
+    return true
+  }
+
+  /** SmartKey 125: the lock is whole again after [openForMoment]. */
+  @JvmStatic
+  fun closeAfterMoment(service: TalkBackService) {
+    if (!momentOpen) return
+    momentOpen = false
+    if (lockView != null && lockPassthrough) setPassthrough(service, true)
+    ownGestureEnd(service)
+  }
+
   /** After an own touch: the lock window eats the touches again. */
   @JvmStatic
   fun ownGestureEnd(service: AccessibilityService) {
@@ -575,6 +602,7 @@ object NikaV129Actions {
       }
       lockView = null
       ownTouches = 0
+      momentOpen = false
       lockKeep?.let { handler.removeCallbacks(it) }
       lockKeep = null
       if (lockPassthrough) {

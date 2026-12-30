@@ -21,7 +21,7 @@
     <string name="nika_ask_ready">Слухаю</string>
     <string name="nika_ask_wait">Хвилинку</string>
     <string name="nika_ask_empty">Відповіді немає</string>
-    <string name="nika_ask_failed">Не вийшло. Спробуй пізніше.</string>
+    <string name="nika_ask_failed">Не вийшло. Спробуйте пізніше.</string>
     <string name="nika_ask_key_bad">Ключ Gemini не приймається. Перевірте ключ у налаштуваннях Ніки: «Штучний інтелект», «Ключі ШІ»</string>
     <string name="nika_ask_key_none">Не введено</string>
     <string name="nika_ask_key_set">Введено</string>
@@ -56,7 +56,7 @@
     <string name="nika_ask_set_search">Пошук у Google</string>
     <string name="nika_ask_set_loc">Місце на карті</string>
     <string name="nika_ask_loc_never">Ніколи не надсилати</string>
-    <string name="nika_ask_loc_ask">Лише коли прошу: де я</string>
+    <string name="nika_ask_loc_ask">Лише на прохання: де я</string>
     <string name="nika_ask_set_vaudio">Звук у записаному відео</string>
     <string name="nika_ask_vaudio_auto">Автоматично: без звуку під час розмови</string>
     <string name="nika_ask_vaudio_always">Завжди зі звуком</string>
@@ -84,7 +84,7 @@
     <string name="nika_ask_addr_male">Як до чоловіка</string>
     <string name="nika_ask_addr_female">Як до жінки</string>
     <string name="nika_ask_addr_neutral">Без роду</string>
-    <string name="nika_ask_set_subs">Мої абоненти</string>
+    <string name="nika_ask_set_subs">Мої контакти</string>
     <string name="nika_ask_subs_summary">Записів: %1$d</string>
     <string name="nika_ask_subs_add">Додати</string>
     <string name="nika_ask_subs_edit">Змінити</string>
@@ -118,11 +118,11 @@
     <string name="nika_ask_check_model">Модель для перевірки не знайдено. Змініть модель у налаштуваннях.</string>
     <string name="nika_ask_check_busy">Сервер Google зараз зайнятий. Це не через ключ. Спробуйте за хвилину.</string>
     <string name="nika_ask_check_code">Сервер відповів кодом %1$d.</string>
-    <string name="nika_trl_more_show_ask">Показати: ліміт, абоненти, дозволи, ліхтарик, місцезнаходження, модель та інше</string>
+    <string name="nika_trl_more_show_ask">Показати: ліміт, контакти, дозволи, ліхтарик, місцезнаходження, модель та інше</string>
     <string name="nika_keys_hint">Можна кілька ключів через кому</string>
     <string name="nika_ask_keys_some">Працює ключів: %1$d з %2$d.</string>
     <string name="nika_ask_voice_listen">Прослухати</string>
     <string name="nika_ask_voice_choose">Обрати</string>
     <string name="nika_ask_voice_text">Привіт, я Ніка. Ось так звучить мій голос.</string>
-    <string name="nika_ask_voice_fail">Не вдалося відтворити голос. Перевір ключ та інтернет.</string>
+    <string name="nika_ask_voice_fail">Не вдалося відтворити голос. Перевірте ключ та інтернет.</string>
 </resources>

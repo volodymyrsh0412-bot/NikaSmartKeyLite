@@ -20,7 +20,7 @@
     <string name="nika_tg_ocr_open">Елементів: %1$d. Подвійний дотик — дотик туди.</string>
     <string name="nika_tg_not_slider">Це не повзунок</string>
     <string name="nika_tg_value_title">Значення у відсотках (зараз %1$d)</string>
-    <string name="nika_tg_value_done">Встановлено %1$d відсотків</string>
+    <string name="nika_tg_value_done">Встановлено %1$d %%</string>
     <string name="nika_tg_value_fail">Повзунок не прийняв значення</string>
     <string name="nika_tg_clip_cleared">Буфер обміну очищено</string>
     <string name="nika_mac_t_askai">Запитати ШІ</string>

@@ -21,10 +21,14 @@ class NikaHttpException(val code: Int, message: String) : IllegalStateException(
  */
 object NikaRetry {
   private val NEXT_MODELS = listOf("gemini-3.6-flash", "gemini-3.5-flash-lite")
-  private val PAUSES = listOf(1500L, 3000L)
+  /** SmartKey 126 (Nika 860): only one repeat, then the next model: an overloaded model stays so for minutes. */
+  private val PAUSES = listOf(1000L)
   private const val LONGEST_MS = 60_000L
 
   fun busy(code: Int): Boolean = code == 500 || code == 502 || code == 503 || code == 504 || code == 529
+
+  /** Nika 860: the server took the request and was silent. */
+  private fun late(e: Throwable?): Boolean = generateSequence(e) { it.cause }.take(4).any { it is java.net.SocketTimeoutException }
 
   /**
    * Asks [model]. [codeOf] gives the HTTP code of an error, or 0. [waiting] runs once, before the first repeat. If nothing
@@ -54,15 +58,17 @@ object NikaRetry {
           val code = codeOf(e)
           // The limit of one model says nothing about the others.
           val overLimit = gemini && code == 429
-          if (i == 0 && !busy(code) && !overLimit) throw first ?: e
+          // SmartKey 126 (Nika 860): silence is a trouble of the model too. Before, it ended everything and the other models were not asked.
+          val silent = gemini && late(e)
+          if (i == 0 && !busy(code) && !overLimit && !silent) throw first ?: e
           if (first == null) {
             first = e
             waiting()
           }
-          NikaDiag.log(tag, "$m: error $code, the request number " + (tries + 1))
+          NikaDiag.log(tag, "$m: " + (if (silent) "no answer in time" else "error $code") + ", the request number " + (tries + 1))
           if (now() - began > LONGEST_MS) throw first
           // Another model is asked only once: it is a spare one.
-          if (i > 0 || overLimit || tries >= PAUSES.size) break
+          if (i > 0 || overLimit || silent || tries >= PAUSES.size) break
           sleep(PAUSES[tries])
           tries++
         }

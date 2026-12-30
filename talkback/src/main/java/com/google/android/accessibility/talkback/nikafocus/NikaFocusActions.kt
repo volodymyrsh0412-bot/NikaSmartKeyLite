@@ -64,6 +64,8 @@ object NikaFocusActions {
       Action(NikaQuickActions.NFC, R.string.nika_act_nfc),
       Action(NikaOcr.PICTURE, R.string.nika_act_describe_item),
       Action(NikaOcr.DESCRIBE, R.string.nika_act_describe_screen),
+      // SmartKey Lite 43: the light photo with hints.
+      Action(com.google.android.accessibility.talkback.plus.NikaLitePhoto.ACTION, R.string.nika_lite43_photo_act),
       Action(NikaBeMyEyes.ITEM, R.string.nika_act_bme_item),
       Action(NikaBeMyEyes.SCREEN, R.string.nika_act_bme_screen),
       Action(NikaBeMyEyes.CALL, R.string.nika_act_bme_call),
@@ -97,6 +99,10 @@ object NikaFocusActions {
   @JvmStatic
   fun perform(service: TalkBackService, value: String): Boolean {
     if (value.startsWith("nika_") && com.google.android.accessibility.talkback.preference.base.NikaLicenseReminder.deny(service)) return true // nika-lic-3
+    if (value == com.google.android.accessibility.talkback.plus.NikaLitePhoto.ACTION) {
+      com.google.android.accessibility.talkback.plus.NikaLitePhoto.open(service)
+      return true
+    }
     if (NikaValueActions.isAction(value)) return NikaValueActions.perform(service, value)
     if (value == NikaVoiceCmds.ACTION_LISTEN) {
       NikaVoiceCmds.listen(service)

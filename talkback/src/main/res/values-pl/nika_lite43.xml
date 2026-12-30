@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="nika_sk_spk_title">Fokus na głośnik podczas rozmowy</string>
+    <string name="nika_sk_spk_summary">Gdy zaczyna się rozmowa, fokus raz przechodzi na przycisk głośnika, a klawisz środkowy włącza głośnik</string>
+    <string name="nika_pl_yes">Tak</string>
+    <string name="nika_pl_no">Nie</string>
+    <string name="nika_pl_close">Zamknij</string>
+    <string name="nika_lr_title">Aplikacje, w których blokada znika na chwilę</string>
+    <string name="nika_lr_save">Zapisz</string>
+    <string name="nika_lr_none">Na razie brak</string>
+    <string name="nika_lr_clear">Wyczyść wszystko</string>
+    <string name="nika_kt_title">Sprawdź klawisz</string>
+    <string name="nika_kt_summary">Naciśnij i przytrzymaj klawisz, a Nika powie, czy docierają do niej naciśnięcie i przytrzymanie</string>
+    <string name="nika_kt_start">Naciśnij klawisz, który chcesz sprawdzić, a potem go przytrzymaj. Aby zamknąć, naciśnij „Wstecz”.</string>
+    <string name="nika_kt_press">%1$s: naciśnięcie dociera. Teraz przytrzymaj ten klawisz.</string>
+    <string name="nika_kt_none">Jeśli naciśniesz klawisz, a Nika milczy, ten klawisz zabiera sam telefon.</string>
+    <string name="nika_kt_hold_lost">%1$s: naciśnięcie dociera, a przytrzymanie nie. Jeśli trzymałeś klawisz, jego przytrzymanie zabiera sam telefon.</string>
+    <string name="nika_kt_hold">%1$s: przytrzymanie dociera.</string>
+    <string name="nika_kt_center">Klawisz środkowy</string>
+    <string name="nika_kbz_w_space">spacja lub cyfra 0</string>
+    <string name="nika_kbz_w_signs">znaki interpunkcyjne</string>
+    <string name="nika_kbz_w_newline">nowy wiersz</string>
+    <string name="nika_kbz_w_letters">wpisywanie liter</string>
+    <string name="nika_kbz_w_lang">zmiana języka pisania</string>
+    <string name="nika_kbz_w_del">usuwanie znaku</string>
+    <string name="nika_kbz_w_cursor">ruch kursora i wybór słowa</string>
+    <string name="nika_kbz_w_clear">usuwanie całego tekstu</string>
+    <string name="nika_kbz_w_case">wielkie lub małe litery</string>
+    <string name="nika_kbz_title">Klawisz</string>
+    <string name="nika_kbz_t9">Podczas pisania tekstu to %1$s. Poza polem tekstowym zadziała Twoja czynność.</string>
+    <string name="nika_kbz_s_t9">Podczas pisania: %1$s</string>
+    <string name="nika_kbz_s_pair">W parze „%1$s”</string>
+    <string name="nika_kbz_s_call">Podczas rozmowy trafia do telefonu</string>
+    <string name="nika_kbz_replace">Zastąp</string>
+    <string name="nika_kbz_pair">Ten klawisz jest w parze „%1$s”, która ma już czynność. Gdy naciśniesz oba klawisze razem, zadziała czynność pary.</string>
+    <string name="nika_kbz_now">Teraz tutaj: %1$s. Zastąpić?</string>
+    <string name="nika_kbz_next">Dalej</string>
+    <string name="nika_kbz_cancel">Anuluj</string>
+    <string name="nika_kbz_call">Podczas rozmowy i wybierania numeru krótkie naciśnięcie tego klawisza trafia do telefonu. Przytrzymanie wykonuje Twoją czynność.</string>
+    <string name="nika_cc_speaker_on">Głośnik włączony</string>
+    <string name="nika_cc_speaker_off">Głośnik wyłączony</string>
+    <string name="nika_859_shot_s">Wybierz jedną lub kilka aplikacji, na przykład komunikator. Po poleceniu „Zrzut ekranu” Nika otworzy aplikację z dołączonym już obrazem, a przy kilku zapyta, którą. Czat i przycisk „Wyślij” wybierasz sam. Bez wyboru wszystko działa jak dotąd.</string>
+    <string name="nika_859_shot_other">Inna aplikacja</string>
+    <string name="nika_859_shot">Dokąd wysyłać zrzut ekranu</string>
+    <string name="nika_859_fast_s">Nika usuwa ciszę przed pierwszym słowem, trzyma dźwięk w gotowości i odtwarza z pamięci krótkie, często powtarzane frazy. Działa, gdy włączono „Dźwięk o niskim opóźnieniu”. Zużywa trochę więcej baterii. Jeśli pierwsza głoska jest ucinana, wyłącz.</string>
+    <string name="nika_859_fast">Szybki początek mowy</string>
+    <string name="nika_857_rec_title">Ostatnie aplikacje</string>
+    <string name="nika_857_rec_open">Otwórz systemowe</string>
+    <string name="nika_853_quiet_title">Dźwięki Niki w trybie cichym</string>
+    <string name="nika_853_quiet_sum">W trybie cichym i wibracji wybrane dźwięki milczą, wibracja i głos zostają. Teraz: %s</string>
+    <string name="nika_8533_apps_count">Wybrane programy: %d</string>
+    <string-array name="nika_857_rec_entries">
+        <item>Systemowe</item>
+        <item>Lista Niki</item>
+    </string-array>
+    <string-array name="nika_853_quiet_entries">
+        <item>Bez dźwięków gestów</item>
+        <item>Bez wszystkich krótkich dźwięków</item>
+        <item>Zostaw wszystkie</item>
+    </string-array>
+    <string name="nika_853_face_up">Telefon wyżej</string>
+    <string name="nika_853_face_right">Telefon w prawo</string>
+    <string name="nika_853_face_one">Jedna twarz</string>
+    <string name="nika_853_face_none">Nie widać twarzy</string>
+    <string name="nika_853_face_level">Równiej</string>
+    <string name="nika_853_face_left">Telefon w lewo</string>
+    <string name="nika_853_face_good">Dobrze, trzymaj tak</string>
+    <string name="nika_853_face_farther">Dalej</string>
+    <string name="nika_853_face_down">Telefon niżej</string>
+    <string name="nika_853_face_dark">Ciemno</string>
+    <string name="nika_853_face_count">Twarze: %1$d</string>
+    <string name="nika_853_face_closer">Bliżej</string>
+    <string name="nika_8533_face_up_right">Wyżej i w prawo</string>
+    <string name="nika_8533_face_up_left">Wyżej i w lewo</string>
+    <string name="nika_8533_face_down_right">Niżej i w prawo</string>
+    <string name="nika_8533_face_down_left">Niżej i w lewo</string>
+    <string name="nika_lite43_photo_act">Zdjęcie z podpowiedziami</string>
+    <string name="nika_lite43_photo_title">Zdjęcie z podpowiedziami</string>
+    <string name="nika_lite43_take">Zrób zdjęcie</string>
+    <string name="nika_lite43_other">Inny aparat</string>
+    <string name="nika_lite43_front">Przedni aparat</string>
+    <string name="nika_lite43_back">Tylny aparat</string>
+    <string name="nika_lite43_one_cam">Ten telefon ma jeden aparat</string>
+    <string name="nika_lite43_no_cam">Ten telefon nie ma aparatu</string>
+    <string name="nika_lite43_cam_denied">Bez aparatu zdjęcie się nie uda</string>
+    <string name="nika_lite43_cam_fail">Aparat się nie otworzył</string>
+    <string name="nika_lite43_taking">Robię zdjęcie</string>
+    <string name="nika_lite43_saved">Zdjęcie zapisane w Obrazach, folder Nika</string>
+    <string name="nika_lite43_not_saved">Zdjęcie się nie udało, spróbuj jeszcze raz</string>
+    <string name="nika_lite43_keys_one">Środkowy klawisz: zdjęcie. 0: te klawisze. Wstecz: zamknij.</string>
+    <string name="nika_lite43_keys_two">Środkowy klawisz: zdjęcie. 3: inny aparat. 0: te klawisze. Wstecz: zamknij.</string>
+    <string name="nika_lite43_saved_old">Zdjęcie zapisane w folderze Niki: Android, data, potem folder Nika SmartKey Lite, files, Pictures</string>
+</resources>

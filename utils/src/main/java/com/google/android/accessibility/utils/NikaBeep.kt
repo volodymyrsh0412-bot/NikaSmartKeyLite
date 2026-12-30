@@ -185,6 +185,8 @@ object NikaBeep {
   }
 
   private fun render(context: Context, tones: IntArray, gain: Float, fadeSamples: Float) {
+    // SmartKey 125: a silent phone keeps the short sounds quiet; the vibration and the speech stay.
+    if (NikaQuietSounds.blocks(context, "nika_beep")) return
     try {
       val pref = SharedPreferencesUtils.getSharedPreferences(context)
       val level = pref.getInt(PREF_VOLUME, 50).coerceIn(0, 100) / 100f

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="nika_sk_spk_title">Падчас званка фокус на дынамік</string>
+    <string name="nika_sk_spk_summary">Калі пачынаецца размова, фокус адзін раз пераходзіць на кнопку дынаміка, і цэнтральная клавіша ўключае гучную сувязь</string>
+    <string name="nika_pl_yes">Так</string>
+    <string name="nika_pl_no">Не</string>
+    <string name="nika_pl_close">Закрыць</string>
+    <string name="nika_lr_title">Праграмы, дзе блакіроўка здымаецца на міг</string>
+    <string name="nika_lr_save">Захаваць</string>
+    <string name="nika_lr_none">Пакуль няма</string>
+    <string name="nika_lr_clear">Ачысціць усё</string>
+    <string name="nika_kt_title">Праверыць клавішу</string>
+    <string name="nika_kt_summary">Націсніце і ўтрымайце клавішу, і Ніка скажа, ці даходзяць да яе націск і ўтрыманне</string>
+    <string name="nika_kt_start">Націсніце клавішу, якую хочаце праверыць, а потым утрымайце яе. Каб закрыць, націсніце «Назад».</string>
+    <string name="nika_kt_press">%1$s: націск даходзіць. Цяпер утрымайце гэтую клавішу.</string>
+    <string name="nika_kt_none">Калі вы націснулі клавішу, а Ніка маўчыць, гэтую клавішу забірае сам тэлефон.</string>
+    <string name="nika_kt_hold_lost">%1$s: націск даходзіць, а ўтрыманне не. Калі вы трымалі клавішу, яе ўтрыманне забірае сам тэлефон.</string>
+    <string name="nika_kt_hold">%1$s: утрыманне даходзіць.</string>
+    <string name="nika_kt_center">Цэнтральная клавіша</string>
+    <string name="nika_kbz_w_space">прабел або лічба 0</string>
+    <string name="nika_kbz_w_signs">знакі прыпынку</string>
+    <string name="nika_kbz_w_newline">новы радок</string>
+    <string name="nika_kbz_w_letters">набор літар</string>
+    <string name="nika_kbz_w_lang">змена мовы набору</string>
+    <string name="nika_kbz_w_del">выдаленне сімвала</string>
+    <string name="nika_kbz_w_cursor">рух курсора і выбар слова</string>
+    <string name="nika_kbz_w_clear">выдаленне ўсяго тэксту</string>
+    <string name="nika_kbz_w_case">вялікія ці малыя літары</string>
+    <string name="nika_kbz_title">Клавіша</string>
+    <string name="nika_kbz_t9">Падчас набору тэксту гэта %1$s. Па-за полем для тэксту будзе працаваць ваша дзеянне.</string>
+    <string name="nika_kbz_s_t9">Падчас набору тэксту: %1$s</string>
+    <string name="nika_kbz_s_pair">Ёсць у пары «%1$s»</string>
+    <string name="nika_kbz_s_call">Падчас званка ідзе ў тэлефон</string>
+    <string name="nika_kbz_replace">Замяніць</string>
+    <string name="nika_kbz_pair">Гэтая клавіша ёсць у пары «%1$s», для якой ужо ёсць дзеянне. Калі націснуць абедзве клавішы разам, спрацуе дзеянне пары.</string>
+    <string name="nika_kbz_now">Цяпер тут: %1$s. Замяніць?</string>
+    <string name="nika_kbz_next">Далей</string>
+    <string name="nika_kbz_cancel">Скасаваць</string>
+    <string name="nika_kbz_call">Падчас званка і набору нумара кароткі націск гэтай клавішы ідзе ў тэлефон. Утрыманне выконвае ваша дзеянне.</string>
+    <string name="nika_cc_speaker_on">Дынамік уключаны</string>
+    <string name="nika_cc_speaker_off">Дынамік выключаны</string>
+    <string name="nika_859_shot_s">Выберыце адну ці некалькі праграм, напрыклад месенджар. Пасля каманды «Здымак экрана» Ніка адкрые праграму з ужо дададзеным здымкам, а калі праграм некалькі, спытае, якую. Чат і кнопку «Адправіць» выбіраеце вы. Калі нічога не выбрана, усё як раней.</string>
+    <string name="nika_859_shot_other">Іншая праграма</string>
+    <string name="nika_859_shot">Куды адпраўляць здымак экрана</string>
+    <string name="nika_859_fast_s">Ніка прыбірае цішыню перад першым словам, трымае гук напагатове і прамаўляе з памяці кароткія фразы, якія часта паўтараюцца. Працуе, калі ўключаны «Гук з малой затрымкай». Траціць крыху больш зараду. Калі першы гук слоў абразаецца, выключыце.</string>
+    <string name="nika_859_fast">Хуткі пачатак маўлення</string>
+    <string name="nika_857_rec_title">Нядаўнія праграмы</string>
+    <string name="nika_857_rec_open">Адкрыць сістэмныя</string>
+    <string name="nika_853_quiet_title">Гукі Нікі ў бязгучным рэжыме</string>
+    <string name="nika_853_quiet_sum">У бязгучным рэжыме і на вібрацыі выбраныя гукі маўчаць, вібрацыя і голас застаюцца. Зараз: %s</string>
+    <string name="nika_8533_apps_count">Выбрана праграм: %d</string>
+    <string-array name="nika_857_rec_entries">
+        <item>Сістэмныя</item>
+        <item>Спіс Нікі</item>
+    </string-array>
+    <string-array name="nika_853_quiet_entries">
+        <item>Без гукаў жэстаў</item>
+        <item>Без усіх кароткіх гукаў</item>
+        <item>Пакінуць усе</item>
+    </string-array>
+    <string name="nika_853_face_up">Тэлефон вышэй</string>
+    <string name="nika_853_face_right">Тэлефон управа</string>
+    <string name="nika_853_face_one">Адзін твар</string>
+    <string name="nika_853_face_none">Твару не відаць</string>
+    <string name="nika_853_face_level">Раўней</string>
+    <string name="nika_853_face_left">Тэлефон улева</string>
+    <string name="nika_853_face_good">Добра, трымайце так</string>
+    <string name="nika_853_face_farther">Далей</string>
+    <string name="nika_853_face_down">Тэлефон ніжэй</string>
+    <string name="nika_853_face_dark">Цёмна</string>
+    <string name="nika_853_face_count">Твараў: %1$d</string>
+    <string name="nika_853_face_closer">Бліжэй</string>
+    <string name="nika_8533_face_up_right">Вышэй і правей</string>
+    <string name="nika_8533_face_up_left">Вышэй і лявей</string>
+    <string name="nika_8533_face_down_right">Ніжэй і правей</string>
+    <string name="nika_8533_face_down_left">Ніжэй і лявей</string>
+    <string name="nika_lite43_photo_act">Фота з падказкамі</string>
+    <string name="nika_lite43_photo_title">Фота з падказкамі</string>
+    <string name="nika_lite43_take">Зрабіць фота</string>
+    <string name="nika_lite43_other">Іншая камера</string>
+    <string name="nika_lite43_front">Пярэдняя камера</string>
+    <string name="nika_lite43_back">Задняя камера</string>
+    <string name="nika_lite43_one_cam">У гэтым тэлефоне адна камера</string>
+    <string name="nika_lite43_no_cam">У гэтым тэлефоне няма камеры</string>
+    <string name="nika_lite43_cam_denied">Без камеры фота не атрымаецца</string>
+    <string name="nika_lite43_cam_fail">Камера не адкрылася</string>
+    <string name="nika_lite43_taking">Раблю фота</string>
+    <string name="nika_lite43_saved">Фота захавана ў «Выявах», папка Nika</string>
+    <string name="nika_lite43_not_saved">Фота не атрымалася, паспрабуйце яшчэ раз</string>
+    <string name="nika_lite43_keys_one">Цэнтральная клавіша: фота. 0: гэтыя клавішы. Назад: закрыць.</string>
+    <string name="nika_lite43_keys_two">Цэнтральная клавіша: фота. 3: іншая камера. 0: гэтыя клавішы. Назад: закрыць.</string>
+    <string name="nika_lite43_saved_old">Фота захавана ў папцы Нікі: Android, data, далей папка Нікі SmartKey Lite, files, Pictures</string>
+</resources>

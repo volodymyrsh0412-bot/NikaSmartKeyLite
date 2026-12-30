@@ -18,16 +18,19 @@ package com.google.android.accessibility.talkback.nikafocus
 import android.content.Context
 
 /**
- * Nika: a line of the list of changes has the texts in three languages, divided by a tab: Ukrainian,
- * Russian, English. The text of the language of the phone is shown. A line without tabs is shown as it is.
+ * Nika: a line of the list of changes has the texts in many languages, divided by a tab, in the order of
+ * [ORDER]. The text of the language of the phone is shown. A line without tabs is shown as it is.
  */
 object NikaChangeLine {
+  /** The first three places never change: the versions that are already installed read only them. The same order is in .github/nika_texts.py. */
+  private val ORDER = listOf("uk", "ru", "en", "be", "pl", "de", "tr", "ka", "lt", "lv", "et", "ro", "hy", "az", "kk")
+
   // Old lines that still use the old names of the app are hidden.
   private val OLD_NAME = Regex("Нік(?![а-яіїєґ])|Ник(?![а-я])")
 
   /**
    * The change of the newest version only, in the language of the phone. The lines of the release notes
-   * have the three texts divided by two paragraph signs. Empty when there is no text in that language.
+   * have the texts divided by two paragraph signs. Empty only when the line has no text at all.
    */
   @JvmStatic
   fun changes(context: Context, lines: List<String>): List<String> {
@@ -36,26 +39,27 @@ object NikaChangeLine {
     return if (text.length > 1) listOf(text) else emptyList()
   }
 
-  /** The text of the language of the phone only; an empty string when there is no text in that language. */
+  /**
+   * The text of the language of the phone. Without it the English one, and then the Ukrainian one (Belarusian: first
+   * the Ukrainian one, then the English one). If they are missing too, any text there is: the list is never empty.
+   */
   @JvmStatic
   fun pick(context: Context, line: String): String {
-    if (!line.contains("\t")) return line.trim()
-    val p = line.split("\t")
-    val uk = p.getOrElse(0) { "" }.trim()
-    val ru = p.getOrElse(1) { "" }.trim()
-    val en = p.getOrElse(2) { "" }.trim()
     val lang =
       try {
         context.resources.configuration.locales.get(0).language
       } catch (e: RuntimeException) {
         "en"
       }
-    val text =
-      when (lang) {
-        "uk", "be" -> uk
-        "ru" -> ru
-        else -> en
-      }
-    return if (OLD_NAME.containsMatchIn(text)) "" else text
+    return choose(lang, line)
+  }
+
+  @JvmStatic
+  fun choose(lang: String, line: String): String {
+    if (!line.contains("	")) return line.trim()
+    val texts = line.split("	").map { it.trim() }
+    val order = if (lang == "be") listOf("be", "uk", "en") else listOf(lang, "en", "uk")
+    val found = (order.map { texts.getOrElse(ORDER.indexOf(it)) { "" } } + texts).filter { it.length > 1 }
+    return found.firstOrNull { !OLD_NAME.containsMatchIn(it) } ?: found.firstOrNull() ?: ""
   }
 }

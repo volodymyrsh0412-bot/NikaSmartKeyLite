@@ -9,7 +9,7 @@
     <string name="nika_keys_title">For button phones</string>
     <string name="nika_keys_summary">Actions for volume keys, number keys, arrows and other keys</string>
     <string name="nika_keys_enabled_title">Key actions</string>
-    <string name="nika_keys_enabled_summary">Turn all the key actions below on or off Volume keys do not depend on this switch.</string>
+    <string name="nika_keys_enabled_summary">Turn all the key actions below on or off. Volume keys do not depend on this switch.</string>
     <string name="nika_keys_arrows_title">Arrow keys without a modifier</string>
     <string name="nika_keys_arrows_summary">When off, only the combinations with Alt and other modifiers work</string>
     <string name="nika_keys_skip_edit_title">Leave keys alone in text fields</string>

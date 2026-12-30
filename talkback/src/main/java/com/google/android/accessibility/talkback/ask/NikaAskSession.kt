@@ -712,7 +712,7 @@ object NikaAskSession {
   private fun ensureCamera(app: Context): Boolean {
     val existing = camera
     if (existing != null && existing.opened) return true
-    if (!hasPermission(app, Manifest.permission.CAMERA)) return false
+    if ((!NikaAskNoCam.ON || !hasPermission(app, Manifest.permission.CAMERA))) return false
     val c = NikaAskCamera(app, cameraListener)
     c.autoTorch = NikaAskSettings.autoTorch(app)
     camera = c
@@ -739,7 +739,7 @@ object NikaAskSession {
   }
 
   private fun cameraOn(app: Context): JSONObject {
-    if (!hasPermission(app, Manifest.permission.CAMERA)) return err("the person did not allow the camera")
+    if ((!NikaAskNoCam.ON || !hasPermission(app, Manifest.permission.CAMERA))) return err("the person did not allow the camera")
     stopScreenJob()
     if (!ensureCamera(app)) return err("the camera did not open")
     videoSource = "camera"
@@ -826,7 +826,7 @@ object NikaAskSession {
   }
 
   private fun takePhoto(app: Context): JSONObject {
-    if (!hasPermission(app, Manifest.permission.CAMERA)) return err("the person did not allow the camera")
+    if ((!NikaAskNoCam.ON || !hasPermission(app, Manifest.permission.CAMERA))) return err("the person did not allow the camera")
     val had = camera?.opened == true
     if (!ensureCamera(app)) return err("the camera did not open")
     val cam = camera ?: return err("the camera did not open")
@@ -849,7 +849,7 @@ object NikaAskSession {
   private fun recordVideo(app: Context, action: String): JSONObject {
     when (action) {
       "start" -> {
-        if (!hasPermission(app, Manifest.permission.CAMERA)) return err("the person did not allow the camera")
+        if ((!NikaAskNoCam.ON || !hasPermission(app, Manifest.permission.CAMERA))) return err("the person did not allow the camera")
         if (camera?.recording == true) return ok("the recording is already going")
         if (!ensureCamera(app)) return err("the camera did not open")
         val cam = camera ?: return err("the camera did not open")
@@ -989,7 +989,7 @@ object NikaAskSession {
   @JvmStatic
   fun pictureForAnswer(app: Context): ByteArray? {
     appContext = app
-    if (!hasPermission(app, Manifest.permission.CAMERA)) return null
+    if ((!NikaAskNoCam.ON || !hasPermission(app, Manifest.permission.CAMERA))) return null
     val had = camera?.opened == true
     if (!ensureCamera(app)) return null
     val cam = camera ?: return null

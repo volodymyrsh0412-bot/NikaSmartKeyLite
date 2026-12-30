@@ -50,8 +50,37 @@ abstract class NikaKeysBaseFragment(xml: Int) : TalkbackBaseFragment(xml) {
         true
       }
     }
+    // SmartKey 125: "Check a key".
+    findPreference<Preference>("nika_keys_test")?.setOnPreferenceClickListener {
+      activity?.let { com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.test(it) }
+      true
+    }
+    noteBusy(preferenceScreen)
+    // SmartKey 125: the apps where the lock of the touch screen is taken off for a moment.
+    findPreference<Preference>("nika_sk_lock_apps_row")?.let { row ->
+      context?.let { row.summary = com.google.android.accessibility.talkback.nikafocus.NikaLockRetry.summary(it) }
+      row.setOnPreferenceClickListener {
+        activity?.let { com.google.android.accessibility.talkback.nikafocus.NikaLockRetry.edit(it, row) }
+        true
+      }
+    }
     if (collapseSections) {
       collapseCategories()
+    }
+  }
+
+  /** SmartKey 125: under every row of a key, what the key already does. */
+  private fun noteBusy(group: PreferenceGroup?) {
+    val ctx = context ?: return
+    if (group == null) return
+    for (i in 0 until group.preferenceCount) {
+      val p = group.getPreference(i)
+      if (p is PreferenceGroup) {
+        noteBusy(p)
+      } else if (p is GestureListPreference) {
+        p.nikaNote = com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.shortNote(ctx, p.key)
+        p.summary = p.summary
+      }
     }
   }
 
@@ -72,6 +101,20 @@ abstract class NikaKeysBaseFragment(xml: Int) : TalkbackBaseFragment(xml) {
   }
 
   override fun onDisplayPreferenceDialog(preference: Preference) {
+    val act = activity
+    if (preference is GestureListPreference && act != null && com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.parse(preference.key) != null) {
+      // SmartKey 125: first what the key already does; the list opens after "Replace" or "Next".
+      val value = preference.currentValue
+      val current = if (value == null || value == NikaKeyActions.UNASSIGNED) null else preference.nikaActionText()
+      com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.beforePick(act, preference.key, preference.parent?.title, preference.title, current) {
+        openPicker(preference)
+      }
+      return
+    }
+    openPicker(preference)
+  }
+
+  private fun openPicker(preference: Preference) {
     if (preference is GestureListPreference) {
       updateOnResume = true
       val intent = Intent(context, TalkBackSubSettings::class.java)
@@ -101,6 +144,8 @@ abstract class NikaKeysBaseFragment(xml: Int) : TalkbackBaseFragment(xml) {
       if (p is PreferenceGroup) {
         refreshSummaries(p)
       } else if (p is GestureListPreference) {
+        // SmartKey 125: a pair can change, so the note is made again.
+        context?.let { p.nikaNote = com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.shortNote(it, p.key) }
         p.summary = p.summary
       }
     }

@@ -9,6 +9,13 @@
       android:dependency="@string/pref_soundback_key"
       android:key="nika_soundback_vol"
       android:title="@string/nika_vol_title" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="gestures"
+      android:entries="@array/nika_853_quiet_entries"
+      android:entryValues="@array/nika_853_quiet_values"
+      android:key="nika_853_quiet_sounds"
+      android:summary="@string/nika_853_quiet_sum"
+      android:title="@string/nika_853_quiet_title" />
   <com.google.android.accessibility.talkback.preference.base.NikaVibStrengthPreference
       android:key="nika_vib_strength"
       android:persistent="true"

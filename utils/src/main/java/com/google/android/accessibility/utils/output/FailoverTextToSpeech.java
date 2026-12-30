@@ -407,6 +407,12 @@ public class FailoverTextToSpeech {
           applyAudioAttributes();
         } else if (PREF_SPEAK_IN_PHRASES_KEY.equals(key)) {
           speakInPhrases = sharedPrefs.getBoolean(key, SPEAK_IN_PHRASES_DEFAULT);
+        } else if (NikaFastSpeech.PREF.equals(key)) {
+          NikaFastSpeech.on = sharedPrefs.getBoolean(key, false);
+          NikaFastSpeech.store.clear();
+          if (!NikaFastSpeech.on) {
+            NikaFastReady.off(); // SmartKey 126
+          }
         } else if (PREF_LOW_LATENCY_AUDIO_KEY.equals(key)) {
           boolean wasOn = lowLatencyAudio;
           lowLatencyAudio =
@@ -506,6 +512,7 @@ public class FailoverTextToSpeech {
     preferredTtsEngine = readPreferredEngine(prefs);
     speakInPhrases = prefs.getBoolean(PREF_SPEAK_IN_PHRASES_KEY, SPEAK_IN_PHRASES_DEFAULT);
     lowLatencyAudio = prefs.getBoolean(PREF_LOW_LATENCY_AUDIO_KEY, lowLatencyAudioDefault(context));
+    NikaFastSpeech.on = prefs.getBoolean(NikaFastSpeech.PREF, false); // Nika 859
     readLanguageSwitches(prefs);
     VoiceProfiles.setActive(VoiceProfiles.readActive(prefs));
     prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);
@@ -1032,7 +1039,9 @@ public class FailoverTextToSpeech {
     requestRate = effectiveRate;
     synchronized (ttsLock) {
       locale = localeToSpeak(locale);
-      com.google.android.accessibility.utils.NikaDiag.log("speak", String.valueOf(text));
+      locale = LanguageSwitch.withoutNeedlessChange(text, locale, mLastUtteranceLocale); // Lite 43 (Nika 860)
+      // Lite 43: the diary keeps only the length of a text, never the text from the screen.
+      com.google.android.accessibility.utils.NikaDiag.log("speak", "<" + (text == null ? 0 : text.length()) + ">");
       String utteranceId = params.get(Engine.KEY_PARAM_UTTERANCE_ID);
       boolean isLocaleAttached = locale != null;
       Locale previousLocale = getUsedLocale();
@@ -1555,10 +1564,37 @@ public class FailoverTextToSpeech {
       nikaRouteTts = null;
       nikaRestoreDefault();
     }
+    // SmartKey 126 (Nika 859/860): the sound of the phone stays ready between the phrases, but never while the microphone is used.
+    NikaFastReady.spoke(context);
     @Nullable LowLatencyAudio player = lowLatencyPlayer();
     if (player == null || utteranceId == null || TextUtils.isEmpty(text)) {
+      if (!TextUtils.isEmpty(text)) {
+        NikaFastSpeech.asked(utteranceId, "the usual way" + (LowLatencyAudio.isMicrophoneInUse() ? ", the microphone is in use" : ""));
+      }
       return tts.speak(text, queueMode, bundle, utteranceId);
     }
+    // Nika 859: a phrase that was said not long ago is played from the memory.
+    @Nullable String nikaKey = nikaPhraseKey(text, bundle);
+    float @Nullable [] nikaSound = nikaKey == null ? null : NikaFastSpeech.store.get(nikaKey, SystemClock.uptimeMillis());
+    if (nikaSound != null) {
+      if (queueMode != QUEUE_ADD) {
+        LowLatencyAudio.stopAllStreams();
+        unfinishedUtterances.clear();
+        engineQuietSince = 0;
+        tts.stop();
+      }
+      NikaFastSpeech.asked(utteranceId, "from the memory");
+      lowLatencyRequests.put(utteranceId, Pair.create(text, bundle));
+      player
+          .openStream(
+              utteranceId,
+              floatParam(bundle, SpeechParam.VOLUME, 1f),
+              floatParam(bundle, Engine.KEY_PARAM_PAN, 0f),
+              lowLatencyListener)
+          .nikaPlay(nikaSound);
+      return TextToSpeech.SUCCESS;
+    }
+    NikaFastSpeech.asked(utteranceId, "the quick way");
     watchForEngineHang(queueMode, utteranceId);
     if (queueMode != QUEUE_ADD) {
       // The engine flushes its own queue for this queue mode. Every player, since the player for
@@ -1571,6 +1607,9 @@ public class FailoverTextToSpeech {
             floatParam(bundle, SpeechParam.VOLUME, 1f),
             floatParam(bundle, Engine.KEY_PARAM_PAN, 0f),
             lowLatencyListener);
+    if (nikaKey != null && NikaFastSpeech.store.again(nikaKey)) {
+      stream.nikaKeep(nikaKey);
+    }
     lowLatencyStreams.put(utteranceId, stream);
     lowLatencyRequests.put(utteranceId, Pair.create(text, bundle));
     // The engine speaks as usual but at no volume, and Backtalk plays the copy of its audio that
@@ -1586,6 +1625,24 @@ public class FailoverTextToSpeech {
       return tts.speak(text, queueMode, bundle, utteranceId);
     }
     return result;
+  }
+
+  /** Nika 859: what the sound of a phrase depends on, or null when it is not kept. */
+  private @Nullable String nikaPhraseKey(CharSequence text, Bundle bundle) {
+    if (!NikaFastSpeech.on || VoiceProfiles.isProfileActive() || !NikaFastSpeech.worth(text)) {
+      return null;
+    }
+    if (text instanceof android.text.Spanned spanned
+        && spanned.getSpans(0, text.length(), android.text.ParcelableSpan.class).length > 0) {
+      return null;
+    }
+    return ttsEngine
+        + "|" + localeInUse
+        + "|" + mLastUtteranceLocale
+        + "|" + nikaCurrentVoice
+        + "|" + bundle.getInt(SpeechParam.RATE, 100)
+        + "|" + bundle.getInt(SpeechParam.PITCH, 100)
+        + "|" + text;
   }
 
   /** Whether a phone or voice call has the audio mode. */
@@ -1629,8 +1686,14 @@ public class FailoverTextToSpeech {
         // The usual way can't leave the earpiece Android keeps after a call; the player can.
         || (audioModeSettling() && !LowLatencyAudio.isAvoidingEarpiece())
         || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R
-        || (ttsEngine != null && enginesWithoutFileAudio.contains(ttsEngine))) {
+        || (ttsEngine != null
+            && enginesWithoutFileAudio.contains(ttsEngine)
+            && !NikaFastSpeech.rested())) {
       return null;
+    }
+    if (ttsEngine != null) {
+      // Nika 859: after a rest the quick way is tried again.
+      enginesWithoutFileAudio.remove(ttsEngine);
     }
     return LowLatencyAudio.get(context, speechAttributes());
   }
@@ -1830,6 +1893,7 @@ public class FailoverTextToSpeech {
     mHandler.removeCallbacks(checkEngineHang);
     engineQuietSince = 0;
     unfinishedUtterances.clear();
+    NikaFastSpeech.store.clear();
     LowLatencyAudio.shutdownAll();
   }
 
@@ -1845,6 +1909,7 @@ public class FailoverTextToSpeech {
         @Override
         public void onStarted(String id) {
           noAudioInARow = 0;
+          NikaFastSpeech.heard(id);
           utteranceProgressCallback.onStart(id);
         }
 
@@ -2014,6 +2079,7 @@ public class FailoverTextToSpeech {
     if (ttsEngine != null) {
       enginesWithoutFileAudio.add(ttsEngine);
     }
+    NikaFastSpeech.trouble(reason); // Nika 859
     // Logged at error level, so that it shows at the default log level: speech slows down from
     // here on, and the reason is needed to tell why.
     LogUtils.e(TAG, "Low-latency playback off for %s: %s", ttsEngine, reason);
@@ -2096,6 +2162,7 @@ public class FailoverTextToSpeech {
           }
           String reported = reportedId(utteranceId, /* finished= */ false);
           if (!lowLatencyStreams.containsKey(utteranceId)) {
+            NikaFastSpeech.heard(reported);
             utteranceProgressCallback.onStart(reported);
           }
         }

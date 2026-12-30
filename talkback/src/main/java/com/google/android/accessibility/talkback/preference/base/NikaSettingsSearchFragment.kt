@@ -214,7 +214,12 @@ class NikaSettingsSearchFragment : TalkbackBaseFragment(R.xml.nika_search_prefer
             ev == XmlPullParser.START_TAG &&
               p.getAttributeValue(androidNs, "key") == "pref_nika_watch" &&
               !com.google.android.accessibility.talkback.watch.NikaWatch.isWatch()
-          if (ev == XmlPullParser.START_TAG && p.name != "PreferenceScreen" && !otherDevice) {
+          // SmartKey 126: what works only from Android 11 is not found on older phones.
+          val tooOld =
+            ev == XmlPullParser.START_TAG &&
+              android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R &&
+              p.getAttributeValue(androidNs, "key") in setOf("nika_859_shot_apps", "nika_pl_bt_fast_start")
+          if (ev == XmlPullParser.START_TAG && p.name != "PreferenceScreen" && !otherDevice && !tooOld) {
             val title = attr(p, "title")
             var summary = attr(p, "summary")
             if (summary.contains("%s")) summary = ""

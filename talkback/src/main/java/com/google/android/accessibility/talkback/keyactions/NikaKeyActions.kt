@@ -792,6 +792,8 @@ class NikaKeyActions(private val service: TalkBackService) {
 
   private fun perform(action: String) {
     if (action.startsWith("nika_fwd_")) { nikaForward(action); return }
+    // SmartKey 125: with the touch screen locked, an app that does not take the action gets it once more without the lock.
+    if (com.google.android.accessibility.talkback.nikafocus.NikaLockRetry.perform(service, action)) return
     service.performNikaKeyAction(action)
   }
 

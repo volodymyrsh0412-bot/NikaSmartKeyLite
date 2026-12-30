@@ -370,11 +370,13 @@ object NikaReadyCmds {
       return false
     }
     when (ready.kind) {
-      GLOBAL ->
-        if (!service.performGlobalAction(ready.value.toInt())) {
+      GLOBAL -> {
+        val shot = ready.value.toInt() == AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT && com.google.android.accessibility.talkback.nikafocus.NikaShotShare.take(service)
+        if (!shot && !service.performGlobalAction(ready.value.toInt())) {
           NikaVoiceCmds.say(service, service.getString(R.string.nika_vc_failed))
           return false
         }
+      }
       HELP -> {
         help(service)
         return false

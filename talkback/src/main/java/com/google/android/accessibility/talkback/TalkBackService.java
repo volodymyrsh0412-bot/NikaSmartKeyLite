@@ -1179,6 +1179,8 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (event != null && event.getEventType() == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) { com.google.android.accessibility.talkback.ask.NikaAskSession.hush(); }
     com.google.android.accessibility.utils.NikaDiag.event(this, event);
     com.google.android.accessibility.talkback.macros.NikaRemote.onEvent(this);
+    if (event != null) { com.google.android.accessibility.talkback.macros.NikaSpeakerFocus.onEvent(this, event); } // Lite 43 (SmartKey 125)
+    if (event != null) { com.google.android.accessibility.talkback.nikafocus.NikaLockRetry.onEvent(event); } // Lite 43 (SmartKey 125)
     com.google.android.accessibility.utils.NikaAutoLabel.onEvent(this, event); // SmartKey 123
     com.google.android.accessibility.talkback.nikafocus.NikaV129Actions.onEvent(this, event);
     com.google.android.accessibility.talkback.macros.NikaCallAnnounce.onEvent(event);
@@ -1450,6 +1452,14 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   /** Handles a key event and returns whether it should be considered consumed. */
   protected boolean onKeyEventInternal(KeyEvent keyEvent) {
+    // Lite 43 (SmartKey 125): while "Check a key" is open, the keys go to it and nowhere else.
+    if (com.google.android.accessibility.talkback.keyactions.NikaKeyBusy.serviceKey(keyEvent)) {
+      return true;
+    }
+    // Lite 43 (SmartKey 125): the center key on the speaker during a call.
+    if (com.google.android.accessibility.talkback.macros.NikaSpeakerFocus.onKey(this, keyEvent)) {
+      return true;
+    }
     if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
       RecentUserInput.mark();
       if (gestureController != null) {
@@ -1475,6 +1485,10 @@ public class TalkBackService extends AccessibilityServiceCompat
       // Tapping on fingerprint sensor somehow files KeyEvent with KEYCODE_UNKNOWN, which will
       // change input mode to keyboard, and cancel pending accessibility hints. It is OK to just
       // ignore these KeyEvents since they're unused in TalkBack.
+      return false;
+    }
+    // SmartKey Lite 43: the keys of the open light photo (center, 0, 3, volume up) go to it, not to the actions of the keys.
+    if (com.google.android.accessibility.talkback.plus.NikaLitePhoto.passKey(keyEvent)) {
       return false;
     }
     // Nika phone: digits, star and pound are ordinary keys during a call and in the number field of the phone.

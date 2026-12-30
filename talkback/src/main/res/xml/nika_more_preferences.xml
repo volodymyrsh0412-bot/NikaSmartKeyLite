@@ -73,6 +73,11 @@
     <com.google.android.accessibility.talkback.preference.base.NikaTouchModePreference
         android:key="nika_touchlock_mode"
         android:title="@string/nika_touchlock_mode_title" />
+    <!-- Lite 43 (SmartKey 125): the apps where the lock is taken off for a moment for the actions of the keys. -->
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="nika_sk_lock_apps_row"
+        android:persistent="false"
+        android:title="@string/nika_lr_title" />
     <com.google.android.accessibility.talkback.preference.base.NikaEditModePreference
         android:key="nika_sk_edit_mode"
         android:title="@string/nika_editmode_title" />
@@ -498,6 +503,20 @@
         android:key="pref_nika_side_voice"
         android:summary="@string/nika_sv_summary"
         android:title="@string/nika_sv_title" />
+    <!-- SmartKey 126 (Nika 857): what "Recent apps" opens. -->
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+        android:defaultValue="phone"
+        android:dialogTitle="@string/nika_857_rec_title"
+        android:entries="@array/nika_857_rec_entries"
+        android:entryValues="@array/nika_857_rec_values"
+        android:key="nika_857_recent_apps"
+        android:summary="%s"
+        android:title="@string/nika_857_rec_title" />
+    <!-- SmartKey 126 (Nika 859): where a screenshot goes. Android 11 and newer only. -->
+    <com.google.android.accessibility.talkback.nikafocus.NikaShotAppsPreference
+        android:key="nika_859_shot_apps"
+        android:summary="@string/nika_859_shot_s"
+        android:title="@string/nika_859_shot" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.preference.base.GeminiAppFragment"
         android:key="pref_nika_gemini_app"

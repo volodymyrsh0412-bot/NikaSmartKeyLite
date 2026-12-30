@@ -16,7 +16,7 @@
   <string name="nika_kb_not_found">Не нашла этой клавиши. Поставьте на неё фокус, выполните «Запомнить эту кнопку», а дальше пользуйтесь «Нажать запомненную кнопку»</string>
   <string name="nika_btn_remembered">Запомнила: %1$s</string>
   <string name="nika_btn_cannot">Этот элемент нельзя запомнить</string>
-  <string name="nika_btn_nothing">В этой программе ещё нет запомненной кнопки</string>
+  <string name="nika_btn_nothing">В этом приложении ещё нет запомненной кнопки</string>
   <string name="nika_btn_not_here">Запомненной кнопки сейчас нет на экране</string>
   <string name="nika_btn_failed">Не удалось нажать: %1$s</string>
   <string name="nika_space_said">Пробел</string>

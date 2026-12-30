@@ -380,7 +380,8 @@ object NikaOcr {
       conn.requestMethod = "POST"
       conn.doOutput = true
       conn.connectTimeout = 15000
-      conn.readTimeout = 90000
+      // Nika 860: Gemini has other models to ask, so its silence is not waited for so long.
+      conn.readTimeout = if (name == "Gemini") 25000 else 90000
       for ((k, v) in headers) conn.setRequestProperty(k, v)
       conn.outputStream.use { it.write(body.toByteArray()) }
       val code = conn.responseCode
