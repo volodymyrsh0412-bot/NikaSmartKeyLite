@@ -30,6 +30,12 @@ public class TextFormattingDetailFragment extends TalkbackBaseFragment {
   }
 
   @Override
+  public void onCreatePreferences(android.os.Bundle savedInstanceState, String rootKey) {
+    super.onCreatePreferences(savedInstanceState, rootKey);
+    collapseCategories();
+  }
+
+  @Override
   public void onResume() {
     super.onResume();
     String announcementModeTitle =

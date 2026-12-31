@@ -45,6 +45,7 @@ public class TouchActivationFragment extends TalkbackBaseFragment {
       PreferenceSettingsUtils.hidePreference(
           getContext(), getPreferenceScreen(), R.string.pref_reserve_vibration_watch_gestures_key);
     }
+    collapseCategories();
   }
 
   @Override

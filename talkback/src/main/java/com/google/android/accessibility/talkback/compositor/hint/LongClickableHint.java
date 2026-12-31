@@ -52,6 +52,12 @@ public class LongClickableHint {
    * </ul>
    */
   public CharSequence getHint(AccessibilityNodeInfoCompat node) {
+    // Nika 865: in the settings the hold reads the explanation; it is told only to those who asked for it.
+    if (com.google.android.accessibility.talkback.preference.base.NikaExplain.isRow(node)) {
+      return com.google.android.accessibility.talkback.preference.base.NikaExplain.hintOn(context)
+          ? context.getString(R.string.nika_865_hear)
+          : "";
+    }
     CharSequence hint = actionLongClickHint(node);
     if (!TextUtils.isEmpty(hint)) {
       LogUtils.v(TAG, " actionLongClickHint={%s}", hint);

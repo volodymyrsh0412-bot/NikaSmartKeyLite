@@ -75,7 +75,7 @@ class VoiceCommandsFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) 
         val on = NikaReadyCmds.groupOn(ctx, g)
         val open = g.id in openGroups
         val state = getString(if (on) R.string.nika_rg_on else R.string.nika_rg_off) + ", " + getString(R.string.nika_rg_count, list.size)
-        toggle(group, getString(g.titleRes), open, state) {
+        toggle(group, getString(g.titleRes), open, state, R.string.nika_865_x_vc) {
           if (!openGroups.remove(g.id)) openGroups.add(g.id)
           rebuild()
         }
@@ -326,8 +326,9 @@ class VoiceCommandsFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) 
   private var openList = false
 
   /** A folding header: it says whether the group below is open. */
-  private fun toggle(group: PreferenceGroup, title: String, open: Boolean, state: String = "", click: () -> Unit) {
+  private fun toggle(group: PreferenceGroup, title: String, open: Boolean, state: String = "", explain: Int = 0, click: () -> Unit) {
     val p = NikaHeadingPreference(group.context)
+    if (explain != 0) NikaExplain.tell(p, explain)
     p.title = title
     p.summary = (if (state.isEmpty()) "" else "$state, ") + getString(if (open) R.string.nika_vc_expanded else R.string.nika_vc_collapsed)
     p.isPersistent = false

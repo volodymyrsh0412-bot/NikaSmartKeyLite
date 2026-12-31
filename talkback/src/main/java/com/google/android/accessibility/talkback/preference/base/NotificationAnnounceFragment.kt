@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.EditText
 import androidx.preference.Preference
+import androidx.preference.PreferenceGroup
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.notifications.NikaNotificationFormat
 import com.google.android.accessibility.utils.SharedPreferencesUtils
@@ -43,7 +44,7 @@ class NotificationAnnounceFragment : TalkbackBaseFragment(R.xml.notification_ann
       askTemplate()
       true
     }
-    screen.addPreference(template)
+    (findPreference<Preference>("nika_notif_cat_what") as? PreferenceGroup ?: screen).addPreference(template)
     templateRow = template
     val muted = Preference(ctx)
     muted.title = getString(R.string.nika_notif_muted)
@@ -52,13 +53,14 @@ class NotificationAnnounceFragment : TalkbackBaseFragment(R.xml.notification_ann
       chooseMuted()
       true
     }
-    screen.addPreference(muted)
+    val rules = addSection(screen, "nika_865_c_nrules", getString(R.string.nika_865_nrules))
+    rules.addPreference(muted)
     mutedRow = muted
     val history = Preference(ctx)
     history.title = getString(R.string.nika_notif_history)
     history.isPersistent = false
     history.fragment = NotificationHistoryFragment::class.java.name
-    screen.addPreference(history)
+    rules.addPreference(history)
     // Version 164: the other half of the notification settings, one tap away.
     val all = Preference(ctx)
     all.title = getString(R.string.nika_v164_all_head)
@@ -66,6 +68,7 @@ class NotificationAnnounceFragment : TalkbackBaseFragment(R.xml.notification_ann
     all.fragment = ReadNotifsFragment::class.java.name
     screen.addPreference(all)
     refresh()
+    collapseCategories()
   }
 
   override fun onResume() {

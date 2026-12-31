@@ -192,6 +192,7 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
     updatePreference(false);
     removeCacheKeyBoardPreferenceIfNeeded();
     removeSwipeBeforeLiftPreferenceIfNeeded();
+    collapseCategories();
   }
 
   @VisibleForTesting
@@ -329,7 +330,7 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
   private void removeSwipeBeforeLiftPreferenceIfNeeded() {
     Preference pref = findPreferenceByResId(R.string.pref_swipe_before_lift_key);
     if (pref != null && !FeatureSupport.supportGestureDetection()) {
-      getPreferenceScreen().removePreference(pref);
+      pref.getParent().removePreference(pref);
     }
   }
 
@@ -339,7 +340,7 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
       return;
     }
     if (!FeatureFlagReader.hasLocalCacheCapability(this.getContext())) {
-      getPreferenceScreen().removePreference(pref);
+      pref.getParent().removePreference(pref);
     }
   }
 

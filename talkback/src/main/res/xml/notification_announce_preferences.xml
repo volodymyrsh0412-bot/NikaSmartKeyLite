@@ -1,62 +1,64 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Nika 865: the page is laid out in sections that fold. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android">
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:key="@string/pref_speak_notifications_key"
       android:defaultValue="@bool/pref_speak_notifications_default"
-      android:title="@string/title_pref_speak_notifications"
-      android:summary="@string/summary_pref_speak_notifications" />
+      android:key="@string/pref_speak_notifications_key"
+      android:summary="@string/summary_pref_speak_notifications"
+      android:title="@string/title_pref_speak_notifications" />
   <ListPreference
-      android:key="nika_notif_when"
-      android:title="@string/nika_v167_when_title"
-      android:summary="%s"
+      android:dependency="@string/pref_speak_notifications_key"
       android:entries="@array/nika_v167_when_entries"
       android:entryValues="@array/nika_v167_when_values"
-      android:dependency="@string/pref_speak_notifications_key" />
-  <PreferenceCategory
+      android:key="nika_notif_when"
+      android:summary="%s"
+      android:title="@string/nika_v167_when_title" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="nika_notif_cat_what"
-      android:title="@string/nika_notif_cat_what"
-      android:summary="@string/nika_notif_what_summary">
+      android:summary="@string/nika_notif_what_summary"
+      android:title="@string/nika_notif_cat_what">
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:dependency="@string/pref_speak_notifications_key"
         android:key="nika_notif_app"
-        android:defaultValue="false"
-        android:title="@string/nika_notif_app_title"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:title="@string/nika_notif_app_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:dependency="@string/pref_speak_notifications_key"
         android:key="nika_notif_time"
-        android:defaultValue="false"
-        android:title="@string/nika_notif_time_title"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:title="@string/nika_notif_time_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="true"
+        android:dependency="@string/pref_speak_notifications_key"
         android:key="nika_notif_type"
-        android:defaultValue="true"
-        android:title="@string/nika_notif_type_title"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:title="@string/nika_notif_type_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="true"
+        android:dependency="@string/pref_speak_notifications_key"
         android:key="nika_notif_head"
-        android:defaultValue="true"
-        android:title="@string/nika_notif_head_title"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:title="@string/nika_notif_head_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="true"
+        android:dependency="@string/pref_speak_notifications_key"
         android:key="nika_notif_text"
-        android:defaultValue="true"
-        android:title="@string/nika_notif_text_title"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:title="@string/nika_notif_text_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-        android:key="nika_notif_noemoji"
         android:defaultValue="false"
-        android:title="@string/nika_notif_noemoji"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:dependency="@string/pref_speak_notifications_key"
+        android:key="nika_notif_noemoji"
+        android:title="@string/nika_notif_noemoji" />
     <ListPreference
-        android:key="nika_notif_maxwords"
         android:defaultValue="0"
-        android:title="@string/nika_notif_maxwords"
-        android:summary="%s"
+        android:dependency="@string/pref_speak_notifications_key"
         android:entries="@array/nika_notif_maxwords_entries"
         android:entryValues="@array/nika_notif_maxwords_values"
-        android:dependency="@string/pref_speak_notifications_key" />
+        android:key="nika_notif_maxwords"
+        android:summary="%s"
+        android:title="@string/nika_notif_maxwords" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-        android:key="nika_notif_history_on"
         android:defaultValue="true"
+        android:key="nika_notif_history_on"
         android:title="@string/nika_notif_history_on" />
-  </PreferenceCategory>
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

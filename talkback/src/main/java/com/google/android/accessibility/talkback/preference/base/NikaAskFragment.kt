@@ -48,15 +48,16 @@ class NikaAskFragment : TalkbackBaseFragment() {
     build()
   }
 
-  private var showMore = false
-
   private class Option(val value: String, val label: String)
 
   private fun build() {
     val context = context ?: return
     val screen = preferenceManager.createPreferenceScreen(context)
     val prefs = NikaAskSettings.prefs(context)
-    val more = ArrayList<Preference>()
+    // Nika 865: the rest of the settings is in three sections.
+    val talk = ArrayList<Preference>()
+    val camera = ArrayList<Preference>()
+    val rights = ArrayList<Preference>()
 
     // Nika 817: who talks in the conversation: Gemini (free key) or OpenAI GPT-Live (paid, live video).
     val providers =
@@ -80,24 +81,24 @@ class NikaAskFragment : TalkbackBaseFragment() {
           Option("front", getString(R.string.nika_gpt_cam_front_opt)),
           Option("off", getString(R.string.nika_gpt_cam_off_opt)),
         )
-      more.add(choiceItem(context, R.string.nika_gpt_set_camera, NikaGptSettings.P_CAMERA, cams, NikaGptSettings.camera(context)))
+      camera.add(choiceItem(context, R.string.nika_gpt_set_camera, NikaGptSettings.P_CAMERA, cams, NikaGptSettings.camera(context)))
       val sizes =
         listOf(
           Option("640x480", getString(R.string.nika_gpt_size_small)),
           Option("1280x720", getString(R.string.nika_gpt_size_mid)),
           Option("1920x1080", getString(R.string.nika_gpt_size_big)),
         )
-      more.add(choiceItem(context, R.string.nika_gpt_set_size, NikaGptSettings.P_VIDEO, sizes, NikaGptSettings.video(context)))
+      camera.add(choiceItem(context, R.string.nika_gpt_set_size, NikaGptSettings.P_VIDEO, sizes, NikaGptSettings.video(context)))
       val fps = listOf(5, 10, 15, 30).map { Option(it.toString(), it.toString()) }
-      more.add(choiceItem(context, R.string.nika_gpt_set_fps, NikaGptSettings.P_FPS, fps, NikaGptSettings.fps(context).toString()))
+      camera.add(choiceItem(context, R.string.nika_gpt_set_fps, NikaGptSettings.P_FPS, fps, NikaGptSettings.fps(context).toString()))
       val eager =
         listOf(
           Option("low", getString(R.string.nika_gpt_eager_low)),
           Option("medium", getString(R.string.nika_gpt_eager_mid)),
           Option("high", getString(R.string.nika_gpt_eager_high)),
         )
-      more.add(choiceItem(context, R.string.nika_gpt_set_eager, NikaGptSettings.P_EAGER, eager, NikaGptSettings.eagerness(context)))
-      more.add(
+      talk.add(choiceItem(context, R.string.nika_gpt_set_eager, NikaGptSettings.P_EAGER, eager, NikaGptSettings.eagerness(context)))
+      talk.add(
         item(context, R.string.nika_gpt_set_model, NikaGptSettings.model(context)) {
           textDialog(R.string.nika_gpt_set_model, NikaGptSettings.model(context), false) {
             NikaAskSettings.prefs(context).edit().putString(NikaGptSettings.P_MODEL, it).apply()
@@ -114,8 +115,8 @@ class NikaAskFragment : TalkbackBaseFragment() {
         Option("phrases", getString(R.string.nika_ask_fb_opt_phrases)),
         Option("off", getString(R.string.nika_ask_fb_opt_off)),
       )
-    more.add(choiceItem(context, R.string.nika_ask_set_fallback, NikaAskFallback.P_FALLBACK, fallback, NikaAskFallback.setting(context)))
-    more.add(item(context, R.string.nika_ask_set_limits, getString(R.string.nika_ask_limits_summary)) { NikaAskPhone.openLimitsPage(context.applicationContext) })
+    talk.add(choiceItem(context, R.string.nika_ask_set_fallback, NikaAskFallback.P_FALLBACK, fallback, NikaAskFallback.setting(context)))
+    rights.add(item(context, R.string.nika_ask_set_limits, getString(R.string.nika_ask_limits_summary)) { NikaAskPhone.openLimitsPage(context.applicationContext) })
 
     val name = NikaAskSettings.personName(context)
     screen.addPreference(
@@ -133,10 +134,10 @@ class NikaAskFragment : TalkbackBaseFragment() {
         Option("neutral", getString(R.string.nika_ask_addr_neutral)),
       )
     screen.addPreference(choiceItem(context, R.string.nika_ask_set_addr, NikaAskSettings.P_ADDRESS, address, NikaAskSettings.addressSetting(context)))
-    more.add(
+    rights.add(
       item(context, R.string.nika_ask_set_subs, getString(R.string.nika_ask_subs_summary, NikaAskPeople.load(context).size)) { subsDialog() }
     )
-    more.add(
+    rights.add(
       item(context, R.string.nika_ask_set_perms, getString(R.string.nika_ask_perms_summary)) {
         val act = activity
         if (act != null) act.requestPermissions(NikaAskActivity.PHONE_PERMISSIONS.toTypedArray(), 79)
@@ -150,22 +151,22 @@ class NikaAskFragment : TalkbackBaseFragment() {
     screen.addPreference(
       item(context, R.string.nika_ask_set_extra, if (extra.isEmpty()) getString(R.string.nika_ask_extra_none) else extra) { extraDialog() }
     )
-    more.add(
+    talk.add(
       item(context, R.string.nika_ask_set_reset, getString(R.string.nika_ask_reset_summary)) {
         prefs.edit().remove(NikaAskSettings.P_EXTRA).remove(NikaAskSettings.P_VOICE).apply()
         build()
       }
     )
 
-    more.add(switchItem(context, R.string.nika_ask_set_torch, NikaAskSettings.P_TORCH, NikaAskSettings.autoTorch(context)))
-    more.add(switchItem(context, R.string.nika_ask_set_search, NikaAskSettings.P_SEARCH, NikaAskSettings.webSearch(context)))
+    camera.add(switchItem(context, R.string.nika_ask_set_torch, NikaAskSettings.P_TORCH, NikaAskSettings.autoTorch(context)))
+    talk.add(switchItem(context, R.string.nika_ask_set_search, NikaAskSettings.P_SEARCH, NikaAskSettings.webSearch(context)))
 
     val loc =
       listOf(
         Option("never", getString(R.string.nika_ask_loc_never)),
         Option("ask", getString(R.string.nika_ask_loc_ask)),
       )
-    more.add(
+    rights.add(
       choiceItem(context, R.string.nika_ask_set_loc, NikaAskSettings.P_LOC, loc, NikaAskSettings.location(context)) { value ->
         if (value != "never") {
           val act = activity
@@ -180,7 +181,7 @@ class NikaAskFragment : TalkbackBaseFragment() {
         Option("always", getString(R.string.nika_ask_vaudio_always)),
         Option("never", getString(R.string.nika_ask_vaudio_never)),
       )
-    more.add(choiceItem(context, R.string.nika_ask_set_vaudio, NikaAskSettings.P_VAUDIO, vaudio, NikaAskSettings.videoAudio(context)))
+    camera.add(choiceItem(context, R.string.nika_ask_set_vaudio, NikaAskSettings.P_VAUDIO, vaudio, NikaAskSettings.videoAudio(context)))
 
     val limit =
       listOf(
@@ -191,7 +192,7 @@ class NikaAskFragment : TalkbackBaseFragment() {
         Option("15", getString(R.string.nika_ask_minutes, 15)),
         Option("30", getString(R.string.nika_ask_minutes, 30)),
       )
-    more.add(choiceItem(context, R.string.nika_ask_set_limit, NikaAskSettings.P_LIMIT, limit, NikaAskSettings.limitMinutes(context).toString()))
+    rights.add(choiceItem(context, R.string.nika_ask_set_limit, NikaAskSettings.P_LIMIT, limit, NikaAskSettings.limitMinutes(context).toString()))
 
     val barge =
       listOf(
@@ -199,22 +200,25 @@ class NikaAskFragment : TalkbackBaseFragment() {
         Option("on", getString(R.string.nika_ask_barge_on)),
         Option("off", getString(R.string.nika_ask_barge_off)),
       )
-    more.add(choiceItem(context, R.string.nika_ask_set_barge, NikaAskSettings.P_BARGE, barge, NikaAskSettings.barge(context)))
+    talk.add(choiceItem(context, R.string.nika_ask_set_barge, NikaAskSettings.P_BARGE, barge, NikaAskSettings.barge(context)))
 
     val watch = listOf(2, 4, 6, 10).map { Option(it.toString(), getString(R.string.nika_ask_seconds, it)) }
-    more.add(choiceItem(context, R.string.nika_ask_set_watch, NikaAskSettings.P_WATCH_SEC, watch, NikaAskSettings.watchSeconds(context).toString()))
+    camera.add(choiceItem(context, R.string.nika_ask_set_watch, NikaAskSettings.P_WATCH_SEC, watch, NikaAskSettings.watchSeconds(context).toString()))
 
-    more.add(
+    talk.add(
       item(context, R.string.nika_ask_set_model, NikaAskSettings.liveModel(context)) { modelDialog() }
     )
-    screen.addPreference(
-      item(context, R.string.nika_trl_set_more, getString(if (showMore) R.string.nika_trl_more_hide else R.string.nika_trl_more_show_ask)) {
-        showMore = !showMore
-        build()
-      }
-    )
-    if (showMore) for (p in more) screen.addPreference(p)
     preferenceScreen = screen
+    for ((key, title, rows) in
+      listOf(
+        Triple("nika_865_c_ask_talk", R.string.nika_865_ask_talk, talk),
+        Triple("nika_865_c_ask_cam", R.string.nika_865_ask_cam, camera),
+        Triple("nika_865_c_ask_rights", R.string.nika_865_ask_rights, rights),
+      )) {
+      val section = addSection(screen, key, getString(title))
+      for (p in rows) section.addPreference(p)
+    }
+    collapseCategories()
   }
 
   private fun item(context: Context, title: Int, summary: String, onClick: () -> Unit): Preference =

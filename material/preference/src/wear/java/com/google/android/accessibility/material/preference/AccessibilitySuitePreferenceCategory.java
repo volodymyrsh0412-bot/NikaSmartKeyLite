@@ -17,7 +17,10 @@ package com.google.android.accessibility.material.preference;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import androidx.preference.Preference;
 import com.google.android.accessibility.material.preference.compose.ComposePreferenceCategory;
+import java.util.ArrayList;
+import java.util.List;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 /** The class is used to inherit the {@link ComposePreferenceCategory} for the wear platform. */
@@ -32,4 +35,15 @@ public class AccessibilitySuitePreferenceCategory extends ComposePreferenceCateg
 
   /** Categories are not collapsible on the wear platform. */
   public void setCollapsible(CharSequence collapsedSummary, CharSequence expandedSummary) {}
+
+  /** Nika 865: the items of the section that a person sees. */
+  public List<Preference> shownPreferences() {
+    List<Preference> shown = new ArrayList<>();
+    for (int i = 0; i < getPreferenceCount(); i++) {
+      if (getPreference(i).isVisible()) {
+        shown.add(getPreference(i));
+      }
+    }
+    return shown;
+  }
 }

@@ -15,24 +15,55 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       # The full history gives the build number (the commit count) and the release notes.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
+      # SmartKey 46: a trial of the very same commit is published as it is, so people do not wait for one more build.
+      # Without such a trial everything is built as before.
+      - name: Take the trial build of this commit
+        id: trial
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ready=0
+          good=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=50" --jq '[.workflow_runs[] | select((.head_branch | startswith("proba-")) and .event == "workflow_dispatch" and .head_repository.full_name == .repository.full_name)] | length' || echo 0)
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/proba" --jq '.object.sha' || true)
+          if [ "${good:-0}" -gt 0 ] 2> /dev/null && [ "$tag" = "$GITHUB_SHA" ]; then
+            mkdir -p "$RUNNER_TEMP/trial"
+            if gh release download proba --dir "$RUNNER_TEMP/trial" --pattern 'proba-*.apk' --clobber; then
+              ready=1
+              for build in phone nogms; do [ -s "$RUNNER_TEMP/trial/proba-$build.apk" ] || ready=0; done
+            fi
+          fi
+          if [ "$ready" = 1 ]; then
+            for build in phone nogms; do
+              dir=build/outputs/apk/$build; [ "$build" = nogms ] || dir=$dir/debug
+              mkdir -p "$dir"; cp "$RUNNER_TEMP/trial/proba-$build.apk" "$dir/backtalk-$build-debug.apk"
+            done
+          fi
+          echo "The trial build is used: $ready"
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v6
+        if: steps.trial.outputs.ready != '1'
         with:
           distribution: temurin
           java-version: 25
 
       # Caches Gradle and validates the wrapper jar checksum.
       - uses: gradle/actions/setup-gradle@v6
+        if: steps.trial.outputs.ready != '1'
 
       # Signs builds with the same debug key as the maintainer's own builds, so that installed
       # development builds can update in place. Pull requests from forks do not get the secret,
       # so they are signed with a new debug key.
       - name: Install debug keystore
+        if: steps.trial.outputs.ready != '1'
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -46,11 +77,13 @@ jobs:
 
       # AGP downloads the SDK platform and NDK it needs if the runner lacks them.
       - name: List of changes for the screen What is new
+        if: steps.trial.outputs.ready != '1'
         run: |
           mkdir -p talkback/src/main/assets
           python3 .github/nika_changes.py smartkey
 
       - name: Build debug APKs
+        if: steps.trial.outputs.ready != '1'
         run: bash ./gradlew :assemblePhoneDebug --console=plain
 
       # Only the phone flavor: the watch's braille keyboard is a stub, so the braille keyboard's
@@ -58,6 +91,7 @@ jobs:
       # continue-on-error: true — unit-тести іноді падають через мережу (MavenArtifactFetcher),
       # але APK при цьому збираються нормально.
       - name: Run unit tests
+        if: steps.trial.outputs.ready != '1'
         continue-on-error: true
         run: echo "tests skipped in Lite"
 
@@ -66,6 +100,7 @@ jobs:
       # minSdk without a version check. The watch is linted too: it has code of its own and a
       # higher minSdk, and the baseline covers both.
       - name: Run lint
+        if: steps.trial.outputs.ready != '1'
         continue-on-error: true
         run: echo "lint skipped in Lite"
 
@@ -82,6 +117,7 @@ jobs:
       # services. It is built last, so that the tests and lint above check the usual build, and
       # the usual phone APK is kept aside while it is built in the same place.
       - name: Build the APK without Play services
+        if: steps.trial.outputs.ready != '1'
         run: |
           cp build/outputs/apk/phone/debug/backtalk-phone-debug.apk "$RUNNER_TEMP/"
           bash ./gradlew :assemblePhoneDebug -PbundledOcr --console=plain

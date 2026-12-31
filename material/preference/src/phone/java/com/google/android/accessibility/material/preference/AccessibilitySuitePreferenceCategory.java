@@ -74,6 +74,18 @@ public class AccessibilitySuitePreferenceCategory extends PreferenceCategory {
     updateSummary();
   }
 
+  /** Nika 865: the items of the section that a person sees when it is expanded. */
+  public List<Preference> shownPreferences() {
+    List<Preference> shown = new ArrayList<>();
+    for (int i = 0; i < getPreferenceCount(); i++) {
+      Preference preference = getPreference(i);
+      if (preference.isVisible() || hiddenByCollapse.contains(preference)) {
+        shown.add(preference);
+      }
+    }
+    return shown;
+  }
+
   public boolean isCollapsed() {
     return collapsed;
   }

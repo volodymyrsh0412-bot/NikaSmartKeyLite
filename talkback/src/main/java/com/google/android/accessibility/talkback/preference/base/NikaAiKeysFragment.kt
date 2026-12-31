@@ -60,6 +60,9 @@ class NikaAiKeysFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
 
   private fun services(ctx: Context, group: PreferenceGroup) {
     note(group, getString(R.string.nika_ak_note))
+    // Nika 865: first the services that work already, then the others.
+    val ready = addSection(group, "nika_865_c_ak_ready", getString(R.string.nika_865_ak_ready))
+    val empty = addSection(group, "nika_865_c_ak_empty", getString(R.string.nika_865_ak_empty))
     for (s in NikaAiKeys.SERVICES) {
       val uses = NikaAiKeys.USES.filter { it in s.uses && NikaAiKeys.isMarked(ctx, s.id, it) }.joinToString(", ") { useName(ctx, it) }
       val text =
@@ -68,16 +71,19 @@ class NikaAiKeysFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
           uses.isEmpty() -> keysText(ctx, s) + ". " + getString(R.string.nika_ak_unused)
           else -> keysText(ctx, s) + ". " + getString(R.string.nika_ak_for, uses)
         }
-      row(group, nameOf(ctx, s), text) { open(ctx, s.id) }
+      row(if (NikaAiKeys.hasKey(ctx, s.id)) ready else empty, nameOf(ctx, s), text) { open(ctx, s.id) }
     }
     // Nika 847: this service has a key of its own, so it is here too and not in "Automatic descriptions".
     row(group, getString(R.string.title_pref_ai_service), AiServicePreference.summary(ctx)) {
       activity?.let { act -> AiServicePreference.show(act) { rebuild() } }
     }
     val ordered = NikaAiKeys.USES.filter { it != NikaAiKeys.TALK && NikaAiKeys.order(ctx, it).isNotEmpty() }
-    if (ordered.isEmpty()) return
-    heading(group, getString(R.string.nika_ak_order))
-    for (u in ordered) row(group, useName(ctx, u), useSummary(ctx, u)) { chooseFirst(u) }
+    if (ready.preferenceCount == 0) group.removePreference(ready)
+    if (empty.preferenceCount == 0) group.removePreference(empty)
+    if (ordered.isEmpty()) return collapseCategories()
+    val first = addSection(group, "nika_865_c_ak_order", getString(R.string.nika_ak_order))
+    for (u in ordered) row(first, useName(ctx, u), useSummary(ctx, u)) { chooseFirst(u) }
+    collapseCategories()
   }
 
   private fun chooseFirst(use: String) {

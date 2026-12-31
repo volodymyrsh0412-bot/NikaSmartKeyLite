@@ -43,11 +43,11 @@ class ReadNotifsFragment : TalkbackBaseFragment(R.xml.read_notifs_preferences) {
 
   private fun rebuild() {
     val ctx = context ?: return
-    val group: PreferenceGroup = preferenceScreen ?: return
-    group.removeAll()
+    val screen: PreferenceGroup = preferenceScreen ?: return
+    screen.removeAll()
     // Version 164: all about notifications in one place: the speech of new notifications (also with the screen off)
     // is here too, not only in «Деталізація».
-    header(group, R.string.nika_v164_new_head)
+    var group = addSection(screen, "nika_865_c_notif_new", getString(R.string.nika_v164_new_head))
     switch(group, getString(R.string.pref_speak_notifications_key), resources.getBoolean(R.bool.pref_speak_notifications_default),
       R.string.title_pref_speak_notifications)
     whenRow(group)
@@ -59,7 +59,7 @@ class ReadNotifsFragment : TalkbackBaseFragment(R.xml.read_notifs_preferences) {
     how.isPersistent = false
     how.fragment = NotificationAnnounceFragment::class.java.name
     group.addPreference(how)
-    header(group, R.string.nika_v164_all_head)
+    group = addSection(screen, "nika_865_c_notif_all", getString(R.string.nika_v164_all_head))
     val access = Preference(ctx)
     access.title = getString(R.string.nika_nr_access)
     access.summary =
@@ -85,19 +85,21 @@ class ReadNotifsFragment : TalkbackBaseFragment(R.xml.read_notifs_preferences) {
       true
     }
     group.addPreference(apps)
-    header(group, R.string.nika_nf_head)
+    group = addSection(screen, "nika_865_c_notif_filters", getString(R.string.nika_nf_head))
     textRow(group, NikaNotifFilters.PREF_DICT, "", R.string.nika_nf_dict, true)
     textRow(group, NikaNotifFilters.PREF_BLOCK, "", R.string.nika_nf_block, true)
     textRow(group, NikaNotifFilters.PREF_ALLOW, "", R.string.nika_nf_allow, true)
     switch(group, NikaNotifFilters.PREF_NO_LINKS, false, R.string.nika_nf_nolinks)
     switch(group, NikaNotifFilters.PREF_NO_REPEAT, false, R.string.nika_nf_norepeat)
-    header(group, R.string.nika_np_head)
+    group = addSection(screen, "nika_865_c_notif_timed", getString(R.string.nika_np_head))
     hoursRow(group)
     switch(group, NikaNotifPeriodic.PREF_ON, false, R.string.nika_np_on)
     textRow(group, NikaNotifPeriodic.PREF_MIN, "10", R.string.nika_np_min, false)
+    group = addSection(screen, "nika_865_c_notif_quiet", getString(R.string.nika_865_quiet))
     switch(group, NikaNotifPeriodic.PREF_QUIET_ON, false, R.string.nika_np_quiet_on)
     textRow(group, NikaNotifPeriodic.PREF_QUIET_FROM, "22:00", R.string.nika_np_quiet_from, false)
     textRow(group, NikaNotifPeriodic.PREF_QUIET_TO, "07:00", R.string.nika_np_quiet_to, false)
+    collapseCategories()
   }
 
   /** The hours of the day (0-23) at which everything not read yet is read. */
@@ -128,14 +130,6 @@ class ReadNotifsFragment : TalkbackBaseFragment(R.xml.read_notifs_preferences) {
       true
     }
     group.addPreference(p)
-  }
-
-  private fun header(group: PreferenceGroup, title: Int) {
-    val h = NikaHeadingPreference(group.context)
-    h.setTitle(title)
-    h.isSelectable = false
-    h.isPersistent = false
-    group.addPreference(h)
   }
 
   /** A row with a text; a click opens a window to change it. */

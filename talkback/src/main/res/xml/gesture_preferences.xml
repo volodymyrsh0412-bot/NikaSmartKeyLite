@@ -1,32 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Nika 865: the page is laid out in sections that fold. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:key="@string/pref_category_manage_gestures_key">
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-      android:title="@string/practice_gestures_title"
-      android:key="@string/pref_practice_gestures_entry_point_key" />
+      android:key="@string/pref_practice_gestures_entry_point_key"
+      android:title="@string/practice_gestures_title" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-      android:title="@string/reset_gesture_settings_title"
       android:key="@string/pref_reset_gesture_settings_key"
-      app:allowDividerBelow="true"/>
+      android:title="@string/reset_gesture_settings_title"
+      app:allowDividerBelow="true" />
   <ListPreference
-      android:key="@string/pref_gesture_set_key"
-      android:title="@string/pref_gesture_set_key_title"
-      android:summary="%s"
       android:defaultValue="@string/pref_gesture_set_value_default"
       android:entries="@array/pref_gesture_set_entries"
-      android:entryValues="@array/pref_gesture_set_values" />
+      android:entryValues="@array/pref_gesture_set_values"
+      android:key="@string/pref_gesture_set_key"
+      android:summary="%s"
+      android:title="@string/pref_gesture_set_key_title" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:fragment="com.google.android.accessibility.talkback.preference.base.GestureProfilesFragment"
       android:key="pref_nika_profiles"
       android:summary="@string/nika_prof_summary"
       android:title="@string/nika_prof_title" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-        android:fragment="com.google.android.accessibility.talkback.preference.base.PerAppGesturesFragment"
-        android:key="pref_nika_perapp"
-        android:summary="@string/nika_app_summary"
-        android:title="@string/nika_app_title" />
-  <!-- One finger gestures -->
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:fragment="com.google.android.accessibility.talkback.preference.base.PerAppGesturesFragment"
+      android:key="pref_nika_perapp"
+      android:summary="@string/nika_app_summary"
+      android:title="@string/nika_app_title" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_1finger_shortcuts_key"
       android:title="@string/one_finger_gestures_title">
@@ -34,179 +35,175 @@
         android:defaultValue="@string/pref_shortcut_up_default"
         android:key="@string/pref_shortcut_up_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up"/>
+        android:title="@string/title_pref_shortcut_up" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_default"
         android:key="@string/pref_shortcut_down_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down"/>
+        android:title="@string/title_pref_shortcut_down" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_default"
         android:key="@string/pref_shortcut_left_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left"/>
+        android:title="@string/title_pref_shortcut_left" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_default"
         android:key="@string/pref_shortcut_right_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right"/>
+        android:title="@string/title_pref_shortcut_right" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_then_hold_default"
         android:key="@string/pref_shortcut_up_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_then_hold"/>
+        android:title="@string/title_pref_shortcut_up_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_then_hold_default"
         android:key="@string/pref_shortcut_down_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_then_hold"/>
+        android:title="@string/title_pref_shortcut_down_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_then_hold_default"
         android:key="@string/pref_shortcut_left_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_then_hold"/>
+        android:title="@string/title_pref_shortcut_left_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_then_hold_default"
         android:key="@string/pref_shortcut_right_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_then_hold"/>
+        android:title="@string/title_pref_shortcut_right_then_hold" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
-  <!-- One finger back & forth gestures -->
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_1finger_back_forth_shortcuts_key"
       android:title="@string/one_finger_back_forth_gestures_title">
-    <!-- One finger Back & Forth gestures -->
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_and_down_default"
         android:key="@string/pref_shortcut_up_and_down_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_and_down"/>
+        android:title="@string/title_pref_shortcut_up_and_down" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_and_up_default"
         android:key="@string/pref_shortcut_down_and_up_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_and_up"/>
+        android:title="@string/title_pref_shortcut_down_and_up" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_and_right_default"
         android:key="@string/pref_shortcut_left_and_right_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_and_right"/>
+        android:title="@string/title_pref_shortcut_left_and_right" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_and_left_default"
         android:key="@string/pref_shortcut_right_and_left_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_and_left"/>
+        android:title="@string/title_pref_shortcut_right_and_left" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_and_down_then_hold_default"
         android:key="@string/pref_shortcut_up_and_down_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_and_down_then_hold"/>
+        android:title="@string/title_pref_shortcut_up_and_down_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_and_up_then_hold_default"
         android:key="@string/pref_shortcut_down_and_up_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_and_up_then_hold"/>
+        android:title="@string/title_pref_shortcut_down_and_up_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_and_right_then_hold_default"
         android:key="@string/pref_shortcut_left_and_right_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_and_right_then_hold"/>
+        android:title="@string/title_pref_shortcut_left_and_right_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_and_left_then_hold_default"
         android:key="@string/pref_shortcut_right_and_left_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_and_left_then_hold"/>
+        android:title="@string/title_pref_shortcut_right_and_left_then_hold" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
-  <!-- One finger angle gestures -->
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_1finger_angle_shortcuts_key"
       android:title="@string/one_finger_angle_gestures_title">
-    <!-- L-shaped gestures, down-right etc -->
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_and_left_default"
         android:key="@string/pref_shortcut_up_and_left_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_and_left"/>
+        android:title="@string/title_pref_shortcut_up_and_left" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_and_right_default"
         android:key="@string/pref_shortcut_up_and_right_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_and_right"/>
+        android:title="@string/title_pref_shortcut_up_and_right" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_and_left_default"
         android:key="@string/pref_shortcut_down_and_left_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_and_left"/>
+        android:title="@string/title_pref_shortcut_down_and_left" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_and_right_default"
         android:key="@string/pref_shortcut_down_and_right_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_and_right"/>
+        android:title="@string/title_pref_shortcut_down_and_right" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_and_up_default"
         android:key="@string/pref_shortcut_left_and_up_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_and_up"/>
+        android:title="@string/title_pref_shortcut_left_and_up" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_and_down_default"
         android:key="@string/pref_shortcut_left_and_down_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_and_down"/>
+        android:title="@string/title_pref_shortcut_left_and_down" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_and_up_default"
         android:key="@string/pref_shortcut_right_and_up_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_and_up"/>
+        android:title="@string/title_pref_shortcut_right_and_up" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_and_down_default"
         android:key="@string/pref_shortcut_right_and_down_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_and_down"/>
+        android:title="@string/title_pref_shortcut_right_and_down" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_865_c_anglehold"
+      android:title="@string/nika_865_anglehold">
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_and_left_then_hold_default"
         android:key="@string/pref_shortcut_up_and_left_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_and_left_then_hold"/>
+        android:title="@string/title_pref_shortcut_up_and_left_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_up_and_right_then_hold_default"
         android:key="@string/pref_shortcut_up_and_right_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_up_and_right_then_hold"/>
+        android:title="@string/title_pref_shortcut_up_and_right_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_and_left_then_hold_default"
         android:key="@string/pref_shortcut_down_and_left_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_and_left_then_hold"/>
+        android:title="@string/title_pref_shortcut_down_and_left_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_down_and_right_then_hold_default"
         android:key="@string/pref_shortcut_down_and_right_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_down_and_right_then_hold"/>
+        android:title="@string/title_pref_shortcut_down_and_right_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_and_up_then_hold_default"
         android:key="@string/pref_shortcut_left_and_up_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_and_up_then_hold"/>
+        android:title="@string/title_pref_shortcut_left_and_up_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_left_and_down_then_hold_default"
         android:key="@string/pref_shortcut_left_and_down_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_left_and_down_then_hold"/>
+        android:title="@string/title_pref_shortcut_left_and_down_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_and_up_then_hold_default"
         android:key="@string/pref_shortcut_right_and_up_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_and_up_then_hold"/>
+        android:title="@string/title_pref_shortcut_right_and_up_then_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_right_and_down_then_hold_default"
         android:key="@string/pref_shortcut_right_and_down_then_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_right_and_down_then_hold"/>
+        android:title="@string/title_pref_shortcut_right_and_down_then_hold" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
-  <!-- Two finger gestures -->
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_2finger_shortcuts_key"
       android:title="@string/two_finger_gestures_title">
@@ -214,57 +211,57 @@
         android:defaultValue="@string/pref_shortcut_2finger_1tap_default"
         android:key="@string/pref_shortcut_2finger_1tap_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_1tap"/>
+        android:title="@string/title_pref_shortcut_2finger_1tap" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_2tap_default"
         android:key="@string/pref_shortcut_2finger_2tap_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_2tap"/>
+        android:title="@string/title_pref_shortcut_2finger_2tap" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_2tap_hold_default"
         android:key="@string/pref_shortcut_2finger_2tap_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_2tap_hold"/>
+        android:title="@string/title_pref_shortcut_2finger_2tap_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_3tap_default"
         android:key="@string/pref_shortcut_2finger_3tap_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_3tap"/>
+        android:title="@string/title_pref_shortcut_2finger_3tap" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_3tap_hold_default"
         android:key="@string/pref_shortcut_2finger_3tap_hold_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_3tap_hold"/>
+        android:title="@string/title_pref_shortcut_2finger_3tap_hold" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_swipe_up_default"
         android:key="@string/pref_shortcut_2finger_swipe_up_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_swipe_up"/>
+        android:title="@string/title_pref_shortcut_2finger_swipe_up" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_swipe_down_default"
         android:key="@string/pref_shortcut_2finger_swipe_down_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_swipe_down"/>
+        android:title="@string/title_pref_shortcut_2finger_swipe_down" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_swipe_left_default"
         android:key="@string/pref_shortcut_2finger_swipe_left_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_swipe_left"/>
+        android:title="@string/title_pref_shortcut_2finger_swipe_left" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_swipe_right_default"
         android:key="@string/pref_shortcut_2finger_swipe_right_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_swipe_right"/>
+        android:title="@string/title_pref_shortcut_2finger_swipe_right" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_rotate_clockwise_default"
         android:key="@string/pref_shortcut_2finger_rotate_clockwise_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_rotate_clockwise"/>
+        android:title="@string/title_pref_shortcut_2finger_rotate_clockwise" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_2finger_rotate_counterclockwise_default"
         android:key="@string/pref_shortcut_2finger_rotate_counterclockwise_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_2finger_rotate_counterclockwise"/>
+        android:title="@string/title_pref_shortcut_2finger_rotate_counterclockwise" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
         android:defaultValue="@string/pref_rotor_step_degrees_default"
         android:dialogTitle="@string/title_pref_rotor_step_degrees"
@@ -274,12 +271,6 @@
         android:summary="%s"
         android:title="@string/title_pref_rotor_step_degrees" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
-  <!-- Three finger gestures -->
-
-  <!-- Four finger gestures -->
-
-  <!-- Fingerprint sensor swipe gestures -->
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_fingerprint_touch_shortcuts_key"
       android:title="@string/title_pref_category_fingerprint_touch_shortcuts">
@@ -287,22 +278,21 @@
         android:defaultValue="@string/pref_shortcut_fingerprint_up_default"
         android:key="@string/pref_shortcut_fingerprint_up_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_fingerprint_up"/>
+        android:title="@string/title_pref_shortcut_fingerprint_up" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_fingerprint_down_default"
         android:key="@string/pref_shortcut_fingerprint_down_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_fingerprint_down"/>
+        android:title="@string/title_pref_shortcut_fingerprint_down" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_fingerprint_left_default"
         android:key="@string/pref_shortcut_fingerprint_left_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_fingerprint_left"/>
+        android:title="@string/title_pref_shortcut_fingerprint_left" />
     <com.google.android.accessibility.talkback.preference.base.GestureListPreference
         android:defaultValue="@string/pref_shortcut_fingerprint_right_default"
         android:key="@string/pref_shortcut_fingerprint_right_key"
         android:summary="%s"
-        android:title="@string/title_pref_shortcut_fingerprint_right"/>
+        android:title="@string/title_pref_shortcut_fingerprint_right" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
 </PreferenceScreen>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- What Backtalk says when the screen turns off or on and when the phone is unlocked. The keys
-     and defaults match ScreenAnnouncementSettings, except the time, which is an older setting. The
-     status items after the time are separate from the status gesture's Status readout. -->
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Nika 865: the page is laid out in sections that fold. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android">
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="pref_screen_announcements_screen_off_category"
       android:title="@string/title_screen_announcements_screen_off">
@@ -16,7 +15,6 @@
         android:summary="@string/summary_pref_announce_ringer_mode"
         android:title="@string/title_pref_announce_ringer_mode" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="pref_screen_announcements_screen_on_category"
       android:title="@string/title_screen_announcements_screen_on">
@@ -55,7 +53,6 @@
         android:summary="@string/summary_pref_suppress_extra_screen_on_speech"
         android:title="@string/title_pref_suppress_extra_screen_on_speech" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="pref_screen_announcements_unlock_category"
       android:title="@string/title_screen_announcements_unlock">

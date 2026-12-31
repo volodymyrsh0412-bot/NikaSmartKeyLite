@@ -1,64 +1,61 @@
-<?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nika 865: the page is laid out in sections that fold. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-        android:key="@string/pref_category_reduce_latency_summary_key"
-        android:summary="@string/title_pref_category_reduce_latency_summary"
-        android:selectable="false" />
-
-    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-        android:title="@string/reset_latency_settings_title"
-        android:key="@string/pref_reset_latency_settings_key"
-        app:allowDividerBelow="true"/>
-
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="@string/pref_category_reduce_latency_summary_key"
+      android:selectable="false"
+      android:summary="@string/title_pref_category_reduce_latency_summary" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="@string/pref_reset_latency_settings_key"
+      android:title="@string/reset_latency_settings_title"
+      app:allowDividerBelow="true" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_865_c_lfocus"
+      android:title="@string/nika_864_focus">
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.preference.base.FocusDelayPrefFragment"
         android:key="@string/pref_touch_focus_time_out_key"
-        app:summary="%s"
-        android:title="@string/title_pref_touch_focus_timeout" />
+        android:title="@string/title_pref_touch_focus_timeout"
+        app:summary="%s" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_reduce_window_delay_default"
         android:key="@string/pref_reduce_window_delay_key"
         android:summary="@string/pref_reduce_window_delay_summary"
-        android:title="@string/pref_reduce_window_delay_title"/>
+        android:title="@string/pref_reduce_window_delay_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_first_item_interrupts_window_name_default"
-        android:title="@string/title_pref_first_item_interrupts_window_name"
-        android:key="@string/pref_first_item_interrupts_window_name_key" />
-
+        android:key="@string/pref_first_item_interrupts_window_name_key"
+        android:title="@string/title_pref_first_item_interrupts_window_name" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="true"
-        android:title="@string/title_pref_low_latency_audio"
+        android:key="pref_low_latency_audio"
         android:summary="@string/summary_pref_low_latency_audio"
-        android:key="pref_low_latency_audio" />
-
+        android:title="@string/title_pref_low_latency_audio" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_swipe_before_lift_default"
-        android:title="@string/title_pref_swipe_before_lift"
+        android:key="@string/pref_swipe_before_lift_key"
         android:summary="@string/summary_pref_swipe_before_lift"
-        android:key="@string/pref_swipe_before_lift_key" />
-
+        android:title="@string/title_pref_swipe_before_lift" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_speak_items_before_scroll_default"
-        android:title="@string/title_pref_speak_items_before_scroll"
-        android:key="@string/pref_speak_items_before_scroll_key" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-        android:defaultValue="@bool/pref_cache_keyboard_keys_default"
-        android:title="@string/title_pref_cache_keyboard_keys"
-        android:summary="@string/summary_cache_keyboard_keys"
-        android:key="@string/pref_cache_keyboard_keys" />
-
-    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-        android:fragment="com.google.android.accessibility.talkback.preference.base.TypingFocusDelayPrefFragment"
-        android:key="@string/pref_typing_focus_time_out_key"
-        app:summary="%s"
-        android:title="@string/title_pref_touch_explore_timeout" />
-
+        android:key="@string/pref_speak_items_before_scroll_key"
+        android:title="@string/title_pref_speak_items_before_scroll" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_865_c_ltype"
+      android:title="@string/nika_865_ltype">
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.preference.base.TypingMethodPrefFragment"
         android:key="@string/pref_typing_confirmation_key"
-        app:summary="%s"
-        android:title="@string/title_pref_typing_confirmation" />
+        android:title="@string/title_pref_typing_confirmation"
+        app:summary="%s" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.TypingFocusDelayPrefFragment"
+        android:key="@string/pref_typing_focus_time_out_key"
+        android:title="@string/title_pref_touch_explore_timeout"
+        app:summary="%s" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
         android:defaultValue="@string/pref_typing_long_press_duration_default"
         android:dialogTitle="@string/title_pref_typing_long_tap_duration"
@@ -67,6 +64,15 @@
         android:key="@string/pref_typing_long_press_duration_key"
         android:summary="%s"
         android:title="@string/title_pref_typing_long_tap_duration" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_cache_keyboard_keys_default"
+        android:key="@string/pref_cache_keyboard_keys"
+        android:summary="@string/summary_cache_keyboard_keys"
+        android:title="@string/title_pref_cache_keyboard_keys" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_865_c_ltap"
+      android:title="@string/nika_865_ltap">
     <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
         android:defaultValue="@string/pref_multi_tap_timeout_default"
         android:dialogTitle="@string/title_pref_multi_tap_timeout"
@@ -83,4 +89,5 @@
         android:key="@string/pref_swipe_hold_timeout_key"
         android:summary="%s"
         android:title="@string/title_pref_swipe_hold_timeout" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Nika 864: the page is laid out in sections that fold. -->
+<!-- Nika 865: the page is laid out in sections that fold. -->
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:key="@string/pref_category_manage_gestures_key">
@@ -10,9 +10,9 @@
       android:key="@string/pref_verbosity_preset_key"
       android:summary="%s"
       android:title="@string/pref_verbosity_preset_title" />
-  <PreferenceCategory
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_verbosity_category_preset_settings_key"
-      android:title="@string/pref_verbosity_category_preset_settings_title">
+      android:title="@string/nika_865_item">
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_a11y_hints_default"
         android:key="@string/pref_a11y_hints_key"
@@ -49,6 +49,17 @@
         android:summary="@string/summary_pref_intonation"
         android:title="@string/title_pref_intonation" />
     <ListPreference
+        android:defaultValue="@string/pref_table_column_headers_default"
+        android:entries="@array/pref_table_column_headers_entries"
+        android:entryValues="@array/pref_table_column_headers_values"
+        android:key="@string/pref_table_column_headers_key"
+        android:summary="%s"
+        android:title="@string/pref_table_column_headers_title" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_865_c_typing"
+      android:title="@string/nika_865_typing">
+    <ListPreference
         android:defaultValue="@string/pref_phonetic_letters_mode_default"
         android:dialogTitle="@string/title_pref_phonetic_letters_mode"
         android:entries="@array/pref_phonetic_letters_mode_entries"
@@ -79,7 +90,7 @@
         android:key="@string/pref_capital_letters_key"
         android:summary="%s"
         android:title="@string/title_pref_capital_letters" />
-  </PreferenceCategory>
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="nika_vcat_order"
       android:title="@string/nika_vcat_order">
@@ -145,6 +156,11 @@
         android:key="@string/pref_allow_frequent_content_change_announcement_key"
         android:summary="@string/summary_pref_allow_frequent_content_change_announcement"
         android:title="@string/pref_allow_frequent_content_change_announcement_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:key="nika_865_hold_hint"
+        android:summary="@string/nika_865_hint_s"
+        android:title="@string/nika_865_hint" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="nika_vcat_symbols"
@@ -214,15 +230,4 @@
         android:summary="%s"
         android:title="@string/nika_progress_step_title" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
-  <PreferenceCategory
-      android:key="@string/pref_table_headers_category_key"
-      android:title="@string/pref_table_headers_category_title">
-    <ListPreference
-        android:defaultValue="@string/pref_table_column_headers_default"
-        android:entries="@array/pref_table_column_headers_entries"
-        android:entryValues="@array/pref_table_column_headers_values"
-        android:key="@string/pref_table_column_headers_key"
-        android:summary="%s"
-        android:title="@string/pref_table_column_headers_title" />
-  </PreferenceCategory>
 </PreferenceScreen>

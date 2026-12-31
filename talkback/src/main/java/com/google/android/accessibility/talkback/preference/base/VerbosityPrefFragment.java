@@ -213,17 +213,21 @@ public class VerbosityPrefFragment extends TalkbackBaseFragment {
    */
   private ArrayList<Preference> collectDetailedPreferences() {
     ArrayList<Preference> detailedPrefs = new ArrayList<>();
-    PreferenceGroup prefGroup =
-        (PreferenceGroup) findPreference(R.string.pref_verbosity_category_preset_settings_key);
-    if (prefGroup == null) {
-      return detailedPrefs;
-    }
-
-    // For each preference... collect
-    for (int p = 0; p < prefGroup.getPreferenceCount(); p++) {
-      Preference preference = prefGroup.getPreference(p);
-      if (preference != null) {
-        detailedPrefs.add(preference);
+    // Nika 865: these items are in two sections. The headers of tables are not in the presets.
+    String notInPresets = getString(R.string.pref_table_column_headers_key);
+    for (String section :
+        new String[] {
+          getString(R.string.pref_verbosity_category_preset_settings_key), "nika_865_c_typing"
+        }) {
+      Preference group = getPreferenceManager().findPreference(section);
+      if (!(group instanceof PreferenceGroup prefGroup)) {
+        continue;
+      }
+      for (int p = 0; p < prefGroup.getPreferenceCount(); p++) {
+        Preference preference = prefGroup.getPreference(p);
+        if (!TextUtils.equals(preference.getKey(), notInPresets)) {
+          detailedPrefs.add(preference);
+        }
       }
     }
     return detailedPrefs;

@@ -17,6 +17,9 @@ package com.google.android.accessibility.talkback.preference.base;
 
 import android.content.Context;
 import android.os.Bundle;
+import androidx.preference.PreferenceGroup;
+import androidx.annotation.NonNull;
+import android.view.View;
 import androidx.annotation.StringRes;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
@@ -81,6 +84,24 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
   public void onStart() {
     super.onStart();
     NikaSettingsSearchFragment.jump(this);
+  }
+
+  /** Nika 865: double tap and hold on an item reads what it is for. */
+  @Override
+  public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+    super.onViewCreated(view, savedInstanceState);
+    NikaExplain.attach(this);
+  }
+
+  /** Nika 865: a section of a page that is made in the code. Call collapseCategories() after it has its items. */
+  protected PreferenceGroup addSection(PreferenceGroup parent, String key, CharSequence title) {
+    AccessibilitySuitePreferenceCategory section =
+        new AccessibilitySuitePreferenceCategory(parent.getContext());
+    section.setKey(key);
+    section.setTitle(title);
+    section.setIconSpaceReserved(false);
+    parent.addPreference(section);
+    return section;
   }
 
   protected void collapseCategories() {

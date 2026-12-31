@@ -341,6 +341,7 @@ public class TalkBackKeyboardShortcutPreferenceFragment extends TalkbackBaseFrag
         && keymap.equals(getString(R.string.new_keymap_entry_value))) {
       updateDialogPreferencesTitle();
     }
+    collapseCategories();
   }
 
   private void updateDialogPreferencesTitle() {
