@@ -40,5 +40,6 @@ public class NavigationPrefFragment extends TalkbackBaseFragment {
       PreferenceSettingsUtils.hidePreference(
           getContext(), getPreferenceScreen(), R.string.pref_smart_browse_mode_key);
     }
+    collapseCategories();
   }
 }

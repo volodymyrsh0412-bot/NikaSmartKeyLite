@@ -642,5 +642,20 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+        <!-- Nika 863: speaks the list of the screen readers and turns on the chosen one; both volume keys, held, open it. -->
+        <service
+            android:icon="@drawable/icon"
+            android:name="com.google.android.accessibility.talkback.nikafocus.NikaSwitcherService"
+            android:exported="true"
+            android:label="@string/nika_863_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/nika_switcher_service" />
+        </service>
     </application>
 </manifest>

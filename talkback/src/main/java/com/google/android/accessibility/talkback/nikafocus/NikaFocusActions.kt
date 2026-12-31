@@ -71,6 +71,7 @@ object NikaFocusActions {
       Action(NikaBeMyEyes.CALL, R.string.nika_act_bme_call),
       Action(NikaV129Actions.LAST_APP, R.string.nika_act_last_app),
       Action(NikaV129Actions.TOUCH_LOCK, R.string.nika_act_touch_lock),
+      Action(NikaReaderSwitch.ACTION, R.string.nika_act_861_reader),
       // SmartKey 127: the sets of the keys.
       Action(com.google.android.accessibility.talkback.keyactions.NikaKeySets.WHICH, R.string.nika_ks_act_which),
       Action(com.google.android.accessibility.talkback.keyactions.NikaKeySets.NEXT, R.string.nika_ks_act_next),
@@ -108,6 +109,10 @@ object NikaFocusActions {
       return true
     }
     if (com.google.android.accessibility.talkback.keyactions.NikaKeySets.isAction(value)) return com.google.android.accessibility.talkback.keyactions.NikaKeySets.perform(service, value)
+    if (value == NikaReaderSwitch.ACTION) {
+      NikaReaderSwitch.go(service)
+      return true
+    }
     if (NikaValueActions.isAction(value)) return NikaValueActions.perform(service, value)
     if (value == NikaVoiceCmds.ACTION_LISTEN) {
       NikaVoiceCmds.listen(service)

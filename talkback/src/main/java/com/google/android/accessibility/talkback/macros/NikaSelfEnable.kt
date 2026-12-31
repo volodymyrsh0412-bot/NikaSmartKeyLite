@@ -83,6 +83,15 @@ object NikaSelfEnable {
   fun ensure(context: Context, why: String, allowRestart: Boolean = false): Boolean {
     try {
       if (!enabled(context)) return false
+      // Nika 863: everything was turned off on purpose, to show the phone. A start of the phone ends that: silence after it would be a fault.
+      if (com.google.android.accessibility.talkback.nikafocus.NikaSwitcher.silent(context)) {
+        if (!why.contains("BOOT")) return false
+        com.google.android.accessibility.talkback.nikafocus.NikaSwitcher.setSilent(context, false)
+      }
+      // Nika 864: the person turned Nika off with the floating button.
+      if (NikaAutoStart.offByPerson(context) && !why.contains("BOOT")) return false
+      // Nika 861: the person went over to another screen reader.
+      if (com.google.android.accessibility.talkback.nikafocus.NikaReaderSwitch.away(context)) return false
       if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
         note(context, "$why: no permission WRITE_SECURE_SETTINGS (give it with adb)")
         return false

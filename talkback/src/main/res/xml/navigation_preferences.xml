@@ -1,77 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Where focus goes as the user moves through the screen. -->
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="@bool/pref_wrap_around_default"
-      android:key="@string/pref_wrap_around_key"
-      android:summary="@string/summary_pref_wrap_around"
-      android:title="@string/title_pref_wrap_around" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="@bool/pref_focus_new_windows_default"
-      android:key="@string/pref_focus_new_windows_key"
-      android:title="@string/title_pref_focus_new_windows" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="false"
-      android:key="@string/pref_restore_focus_on_back_key"
-      android:title="@string/title_pref_restore_focus_on_back"
-      android:summary="@string/summary_pref_restore_focus_on_back" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="false"
-      android:dependency="@string/pref_restore_focus_on_back_key"
-      android:key="@string/pref_scroll_to_restore_previous_focus_key"
-      android:title="@string/title_pref_scroll_to_restore_previous_focus"
-      android:summary="@string/summary_pref_scroll_to_restore_previous_focus" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="@bool/pref_auto_enter_table_navigation_default"
-      android:key="@string/pref_auto_enter_table_navigation_key"
-      android:title="@string/pref_auto_enter_table_navigation_title" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="@bool/pref_preserve_web_reading_control_default"
-      android:key="@string/pref_preserve_web_reading_control_key"
-      android:summary="@string/summary_pref_preserve_web_reading_control"
-      android:title="@string/title_pref_preserve_web_reading_control" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="@bool/pref_smart_browse_mode_default"
-      android:key="@string/pref_smart_browse_mode_key"
-      android:title="@string/title_smart_browse_mode"
-      android:summary="@string/summary_smart_browse_mode" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="true"
-      android:key="nika_focus_memory"
-      android:summary="@string/nika_mem_summary"
-      android:title="@string/nika_mem_title" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="true"
-      android:key="nika_stay_edge"
-      android:summary="@string/nika_stay_summary"
-      android:title="@string/nika_stay_title" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="false"
-      android:key="nika_unl_enabled"
-      android:summary="@string/nika_unl_on_summary"
-      android:title="@string/nika_unl_on_title" />
-  <ListPreference
-      android:defaultValue="focusable"
-      android:entries="@array/nika_unl_mode_entries"
-      android:entryValues="@array/nika_unl_mode_values"
-      android:key="nika_unl_mode"
-      android:summary="%s"
-      android:title="@string/nika_unl_mode_title" />
-  <ListPreference
-      android:defaultValue="8"
-      android:entries="@array/nika_unl_size_entries"
-      android:entryValues="@array/nika_unl_size_values"
-      android:key="nika_unl_size"
-      android:summary="%s"
-      android:title="@string/nika_unl_size_title" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="true"
-      android:key="nika_unl_button"
-      android:summary="@string/nika_unl_button_summary"
-      android:title="@string/nika_unl_button_title" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="false"
-      android:key="nika_vert_always"
-      android:summary="@string/nika_vert_always_summary"
-      android:title="@string/nika_vert_always_title" />
+<!-- Nika 864: the page is laid out in sections that fold. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android">
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_864_c_focus"
+      android:title="@string/nika_864_focus">
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_wrap_around_default"
+        android:key="@string/pref_wrap_around_key"
+        android:summary="@string/summary_pref_wrap_around"
+        android:title="@string/title_pref_wrap_around" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_focus_new_windows_default"
+        android:key="@string/pref_focus_new_windows_key"
+        android:title="@string/title_pref_focus_new_windows" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:key="@string/pref_restore_focus_on_back_key"
+        android:summary="@string/summary_pref_restore_focus_on_back"
+        android:title="@string/title_pref_restore_focus_on_back" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:dependency="@string/pref_restore_focus_on_back_key"
+        android:key="@string/pref_scroll_to_restore_previous_focus_key"
+        android:summary="@string/summary_pref_scroll_to_restore_previous_focus"
+        android:title="@string/title_pref_scroll_to_restore_previous_focus" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="true"
+        android:key="nika_focus_memory"
+        android:summary="@string/nika_mem_summary"
+        android:title="@string/nika_mem_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="true"
+        android:key="nika_stay_edge"
+        android:summary="@string/nika_stay_summary"
+        android:title="@string/nika_stay_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:key="nika_vert_always"
+        android:summary="@string/nika_vert_always_summary"
+        android:title="@string/nika_vert_always_title" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_864_c_web"
+      android:title="@string/nika_864_web">
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_smart_browse_mode_default"
+        android:key="@string/pref_smart_browse_mode_key"
+        android:summary="@string/summary_smart_browse_mode"
+        android:title="@string/title_smart_browse_mode" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_preserve_web_reading_control_default"
+        android:key="@string/pref_preserve_web_reading_control_key"
+        android:summary="@string/summary_pref_preserve_web_reading_control"
+        android:title="@string/title_pref_preserve_web_reading_control" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_auto_enter_table_navigation_default"
+        android:key="@string/pref_auto_enter_table_navigation_key"
+        android:title="@string/pref_auto_enter_table_navigation_title" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_864_c_unl"
+      android:title="@string/nika_864_unl">
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="false"
+        android:key="nika_unl_enabled"
+        android:summary="@string/nika_unl_on_summary"
+        android:title="@string/nika_unl_on_title" />
+    <ListPreference
+        android:defaultValue="focusable"
+        android:entries="@array/nika_unl_mode_entries"
+        android:entryValues="@array/nika_unl_mode_values"
+        android:key="nika_unl_mode"
+        android:summary="%s"
+        android:title="@string/nika_unl_mode_title" />
+    <ListPreference
+        android:defaultValue="8"
+        android:entries="@array/nika_unl_size_entries"
+        android:entryValues="@array/nika_unl_size_values"
+        android:key="nika_unl_size"
+        android:summary="%s"
+        android:title="@string/nika_unl_size_title" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="true"
+        android:key="nika_unl_button"
+        android:summary="@string/nika_unl_button_summary"
+        android:title="@string/nika_unl_button_title" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

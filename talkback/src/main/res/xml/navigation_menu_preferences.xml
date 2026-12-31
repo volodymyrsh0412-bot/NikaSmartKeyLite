@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Nika 864: the page is laid out in sections that fold. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:key="@string/pref_category_navigation_options_menu_key">
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_show_context_menu_basic_navigation_category_key"
@@ -123,42 +125,6 @@
         android:summary="@string/summary_focusables"
         android:title="@string/granularity_web_focusable" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-        android:defaultValue="@bool/pref_show_navigation_menu_h1_default"
-        android:key="@string/pref_show_navigation_menu_h1_setting_key"
-        android:layout="@layout/listitem_2texts"
-        android:summary="@string/summary_h1"
-        android:title="@string/granularity_web_h1" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-        android:defaultValue="@bool/pref_show_navigation_menu_h2_default"
-        android:key="@string/pref_show_navigation_menu_h2_setting_key"
-        android:layout="@layout/listitem_2texts"
-        android:summary="@string/summary_h2"
-        android:title="@string/granularity_web_h2" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-        android:defaultValue="@bool/pref_show_navigation_menu_h3_default"
-        android:key="@string/pref_show_navigation_menu_h3_setting_key"
-        android:layout="@layout/listitem_2texts"
-        android:summary="@string/summary_h3"
-        android:title="@string/granularity_web_h3" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-        android:defaultValue="@bool/pref_show_navigation_menu_h4_default"
-        android:key="@string/pref_show_navigation_menu_h4_setting_key"
-        android:layout="@layout/listitem_2texts"
-        android:summary="@string/summary_h4"
-        android:title="@string/granularity_web_h4" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-        android:defaultValue="@bool/pref_show_navigation_menu_h5_default"
-        android:key="@string/pref_show_navigation_menu_h5_setting_key"
-        android:layout="@layout/listitem_2texts"
-        android:summary="@string/summary_h5"
-        android:title="@string/granularity_web_h5" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-        android:defaultValue="@bool/pref_show_navigation_menu_h6_default"
-        android:key="@string/pref_show_navigation_menu_h6_setting_key"
-        android:layout="@layout/listitem_2texts"
-        android:summary="@string/summary_h6"
-        android:title="@string/granularity_web_h6" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
         android:defaultValue="@bool/pref_show_navigation_menu_graphics_default"
         android:key="@string/pref_show_navigation_menu_graphics_setting_key"
         android:layout="@layout/listitem_2texts"
@@ -200,5 +166,45 @@
         android:layout="@layout/listitem_2texts"
         android:summary="@string/summary_unvisited_links"
         android:title="@string/granularity_web_unvisited_link" />
+  </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
+      android:key="nika_864_c_heads"
+      android:title="@string/nika_864_heads">
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+        android:defaultValue="@bool/pref_show_navigation_menu_h1_default"
+        android:key="@string/pref_show_navigation_menu_h1_setting_key"
+        android:layout="@layout/listitem_2texts"
+        android:summary="@string/summary_h1"
+        android:title="@string/granularity_web_h1" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+        android:defaultValue="@bool/pref_show_navigation_menu_h2_default"
+        android:key="@string/pref_show_navigation_menu_h2_setting_key"
+        android:layout="@layout/listitem_2texts"
+        android:summary="@string/summary_h2"
+        android:title="@string/granularity_web_h2" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+        android:defaultValue="@bool/pref_show_navigation_menu_h3_default"
+        android:key="@string/pref_show_navigation_menu_h3_setting_key"
+        android:layout="@layout/listitem_2texts"
+        android:summary="@string/summary_h3"
+        android:title="@string/granularity_web_h3" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+        android:defaultValue="@bool/pref_show_navigation_menu_h4_default"
+        android:key="@string/pref_show_navigation_menu_h4_setting_key"
+        android:layout="@layout/listitem_2texts"
+        android:summary="@string/summary_h4"
+        android:title="@string/granularity_web_h4" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+        android:defaultValue="@bool/pref_show_navigation_menu_h5_default"
+        android:key="@string/pref_show_navigation_menu_h5_setting_key"
+        android:layout="@layout/listitem_2texts"
+        android:summary="@string/summary_h5"
+        android:title="@string/granularity_web_h5" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+        android:defaultValue="@bool/pref_show_navigation_menu_h6_default"
+        android:key="@string/pref_show_navigation_menu_h6_setting_key"
+        android:layout="@layout/listitem_2texts"
+        android:summary="@string/summary_h6"
+        android:title="@string/granularity_web_h6" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

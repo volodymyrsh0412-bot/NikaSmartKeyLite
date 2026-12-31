@@ -1228,6 +1228,12 @@ public class FocusProcessorForLogicalNavigation {
     int logicalDirection =
         TraversalStrategyUtils.getLogicalDirection(
             searchDirection, WindowUtils.isScreenLayoutRTL(service));
+    // Nika 863: what is read is remembered, so that a scroll does not bring the focus back to it.
+    if (navigationAction.targetType == NavigationTarget.TARGET_DEFAULT
+        && navigationAction.autoScrollAttempt == 0) {
+      NikaReadTrail.leave(
+          pivot, searchDirection, logicalDirection == TraversalStrategy.SEARCH_FOCUS_FORWARD);
+    }
 
     // Asking the window for its root waits for the app on every swipe, so take the root of the
     // saved reading order when that holds the pivot.
@@ -3308,9 +3314,36 @@ public class FocusProcessorForLogicalNavigation {
     } else {
       // RecyclerView may recycle focusBeforeScroll after it leaves the viewport. Do not search
       // from that stale node: searching from it can skip the first newly visible item.
-      nodeToFocus =
-          findFocusAfterInvalidPivot(
-              localTraversalStrategy, scrolledNode, sourceAction.searchDirection, nodeFilter);
+      // Nika 863: the item that was already read may still be on the screen: go on after it.
+      boolean nikaForward =
+          TraversalStrategyUtils.getLogicalDirection(
+                  sourceAction.searchDirection, WindowUtils.isScreenLayoutRTL(service))
+              == TraversalStrategy.SEARCH_FOCUS_FORWARD;
+      AccessibilityNodeInfoCompat nikaRead =
+          NikaReadTrail.lastRead(scrolledNode, sourceAction.searchDirection, nikaForward);
+      if (nikaRead != null) {
+        nodeToFocus =
+            TraversalStrategyUtils.searchFocus(
+                localTraversalStrategy,
+                nikaRead,
+                sourceAction.searchDirection,
+                NikaReadTrail.unread(nodeFilter, nikaForward));
+        if (nodeToFocus == null) {
+          // Nothing new came on the screen yet: scroll on, unless the list did not move.
+          onDirectionalNavigationAction(
+              /* pivot= */ nikaRead,
+              /* ignoreDescendantsOfPivot= */ true,
+              sourceAction.isPrevScrolled
+                  ? navigationAction
+                  : NavigationAction.Builder.copy(navigationAction).setShouldScroll(false).build(),
+              eventId);
+          return;
+        }
+      } else {
+        nodeToFocus =
+            findFocusAfterInvalidPivot(
+                localTraversalStrategy, scrolledNode, sourceAction.searchDirection, nodeFilter);
+      }
 
       if (nodeToFocus == null) {
         // Since there is no visible/valid accessibility focus on screen, we play safe and don't

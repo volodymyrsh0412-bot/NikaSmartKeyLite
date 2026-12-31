@@ -196,6 +196,12 @@ public class FocusActor implements UserInputEventListener {
     if (node == null || pipeline == null) {
       return false;
     }
+    // Nika 864: the floating button of the phone turns Nika off, so the first double tap only says it.
+    // Here and not in clickCurrentFocus: with the reading control on "Actions" a double tap comes here directly.
+    if (com.google.android.accessibility.talkback.nikafocus.NikaCovered.askFirst(
+        com.google.android.accessibility.talkback.TalkBackService.getInstance(), node.unwrap())) {
+      return true;
+    }
     if (beforeActivationListener != null) {
       beforeActivationListener.accept(node);
     }
@@ -230,6 +236,11 @@ public class FocusActor implements UserInputEventListener {
   private boolean clickUsually(AccessibilityNodeInfoCompat node, EventId eventId) {
     if (PerformActionUtils.isNodeSupportAction(node, AccessibilityNodeInfoCompat.ACTION_CLICK)
         && pipeline.returnFeedback(eventId, Feedback.nodeAction(node, ACTION_CLICK.getId()))) {
+      return true;
+    }
+    // Nika 863: the floating button of the phone must not get a touch meant for the item under it.
+    if (com.google.android.accessibility.talkback.nikafocus.NikaCovered.press(
+        com.google.android.accessibility.talkback.TalkBackService.getInstance(), node.unwrap())) {
       return true;
     }
     if (gestureDetectionState.gestureDetector()) {

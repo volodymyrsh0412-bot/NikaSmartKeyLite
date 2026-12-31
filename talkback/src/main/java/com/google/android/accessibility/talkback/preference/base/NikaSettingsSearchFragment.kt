@@ -109,7 +109,8 @@ class NikaSettingsSearchFragment : TalkbackBaseFragment(R.xml.nika_search_prefer
       jumpTitle = null
       val screen = fragment.preferenceScreen ?: return
       val found = findByTitle(screen, want) ?: return
-      var parent = found.parent
+      // Nika 864: a found section opens too.
+      var parent = found as? PreferenceGroup ?: found.parent
       while (parent != null) {
         // Version 165: by name, as the compiled category of this app may not show the method at build time.
         try {
@@ -199,8 +200,16 @@ class NikaSettingsSearchFragment : TalkbackBaseFragment(R.xml.nika_search_prefer
     queue.add(Triple(root, R.xml.preferences, getString(R.string.nika_search_main)))
     seen.add(root)
     while (queue.isNotEmpty() && out.size < 3000) {
-      val (screen, xml, section) = queue.removeFirst()
-      if (xml == 0) continue
+      val (screen, xml, page) = queue.removeFirst()
+      // Nika 864: the rows that the page makes in the code; its file may have some of them too.
+      val coded = NikaSearchRows.of(screen).map { getString(it) }
+      if (xml == 0) {
+        coded.forEach { out.add(Entry(it, "", page, screen, null)) }
+        continue
+      }
+      val inFile = HashSet<String>()
+      // Nika 864: where the item is: the page and the section in it.
+      var group = ""
       val p =
         try {
           resources.getXml(xml)
@@ -210,6 +219,8 @@ class NikaSettingsSearchFragment : TalkbackBaseFragment(R.xml.nika_search_prefer
       try {
         var ev = p.eventType
         while (ev != XmlPullParser.END_DOCUMENT) {
+          if (ev == XmlPullParser.END_TAG && p.name.endsWith("PreferenceCategory")) group = ""
+          val section = if (group.isEmpty() || group == page) page else "$page, $group"
           val otherDevice =
             ev == XmlPullParser.START_TAG &&
               p.getAttributeValue(androidNs, "key") == "pref_nika_watch" &&
@@ -224,8 +235,10 @@ class NikaSettingsSearchFragment : TalkbackBaseFragment(R.xml.nika_search_prefer
             var summary = attr(p, "summary")
             if (summary.contains("%s")) summary = ""
             val frag = p.getAttributeValue(androidNs, "fragment")
+            if (title.isNotEmpty()) inFile.add(title)
             if (title.isNotEmpty()) out.add(Entry(title, summary, section, screen, frag))
-            if (frag != null && seen.add(frag)) queue.add(Triple(frag, xmlOf(frag), title.ifEmpty { section }))
+            if (frag != null && seen.add(frag)) queue.add(Triple(frag, xmlOf(frag), title.ifEmpty { page }))
+            if (p.name.endsWith("PreferenceCategory")) group = title
           }
           ev = p.next()
         }
@@ -234,6 +247,7 @@ class NikaSettingsSearchFragment : TalkbackBaseFragment(R.xml.nika_search_prefer
       } finally {
         p.close()
       }
+      coded.filter { it !in inFile }.forEach { out.add(Entry(it, "", page, screen, null)) }
     }
     addActions(out, root)
     return out

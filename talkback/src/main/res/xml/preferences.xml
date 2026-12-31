@@ -24,6 +24,11 @@
         android:key="@string/pref_tts_settings_key"
         android:title="@string/tts_preferences_title" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.preference.base.NikaCallsFragment"
+        android:key="pref_nika_calls"
+        android:summary="@string/nika_864_calls_s"
+        android:title="@string/nika_864_calls" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.preference.base.VerbosityPrefFragment"
         android:key="@string/pref_verbosity_key"
         android:title="@string/pref_verbosity_title" />

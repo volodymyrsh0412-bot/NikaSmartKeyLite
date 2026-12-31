@@ -217,7 +217,7 @@ object NikaScreenTargets {
   }
 
   /** A real tap for the app: the place is a pass-through region (Android 11+) or the exploration is off for a moment. */
-  private fun tap(service: TalkBackService, x: Float, y: Float) {
+  internal fun tap(service: TalkBackService, x: Float, y: Float) {
     val display = Display.DEFAULT_DISPLAY
     var region = false
     var noExplore = false

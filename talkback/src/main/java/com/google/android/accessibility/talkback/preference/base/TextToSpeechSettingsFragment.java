@@ -82,6 +82,7 @@ public class TextToSpeechSettingsFragment extends TalkbackBaseFragment {
         toPercent(SpeechRateAndPitchActor.PITCH_MAXIMUM),
         R.string.pref_speech_pitch_key,
         TextToSpeechSettingsFragment::fromPercent);
+    collapseCategories();
   }
 
   @Override
@@ -157,7 +158,9 @@ public class TextToSpeechSettingsFragment extends TalkbackBaseFragment {
     if (FormFactorUtils.isAndroidTv()
         || !SettingsUtils.allowLinksOutOfSettings(requireContext())
         || !PreferenceSettingsUtils.canHandleIntent(requireContext(), intent)) {
-      getPreferenceScreen().removePreference(preference);
+      if (preference.getParent() != null) {
+        preference.getParent().removePreference(preference);
+      }
       return;
     }
     preference.setIntent(intent);

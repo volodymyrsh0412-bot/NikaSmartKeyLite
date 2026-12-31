@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nika 863: it does not read the screen: only the volume keys and the gestures. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeTouchInteractionStart"
+    android:accessibilityFeedbackType="feedbackAudible|feedbackHaptic"
+    android:accessibilityFlags="flagRequestTouchExplorationMode|flagRequestFilterKeyEvents|flagEnableAccessibilityVolume|flagServiceHandlesDoubleTap"
+    android:canRequestFilterKeyEvents="true"
+    android:canRequestTouchExplorationMode="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/nika_863_service_s"
+    android:isAccessibilityTool="true"
+    android:settingsActivity="com.google.android.accessibility.talkback.preference.TalkBackPreferencesActivity" />

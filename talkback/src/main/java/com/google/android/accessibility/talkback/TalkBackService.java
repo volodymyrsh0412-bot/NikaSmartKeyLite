@@ -2138,6 +2138,8 @@ public class TalkBackService extends AccessibilityServiceCompat
     com.google.android.accessibility.talkback.macros.NikaUnlock.run(this, () -> { com.google.android.accessibility.talkback.nikafocus.NikaUpdateNotice.check(this); });
     com.google.android.accessibility.talkback.macros.NikaUnlock.run(this, () -> { com.google.android.accessibility.talkback.macros.NikaKeepAlive.apply(this); });
     com.google.android.accessibility.talkback.macros.NikaUnlock.run(this, () -> { com.google.android.accessibility.talkback.macros.NikaSelfEnable.schedule(this); });
+    com.google.android.accessibility.talkback.macros.NikaUnlock.run(this, () -> { com.google.android.accessibility.talkback.nikafocus.NikaSwitcher.setSilent(this, false); com.google.android.accessibility.talkback.macros.NikaAutoStart.stayedOn(this); });
+    com.google.android.accessibility.talkback.nikafocus.NikaReaderSwitch.started(this); // as Nika 861
     com.google.android.accessibility.talkback.preference.base.NikaLicenseReminder.start(this); // nika-lic
 
     compositor.handleEvent(Compositor.EVENT_SPOKEN_FEEDBACK_ON, talkbackOnEventId);

@@ -62,7 +62,7 @@ object NikaActionGroups {
       NikaQuickActions.SHARE_ITEM, NikaQuickActions.SHARE_SCREEN, NikaLinkActions.VALUE -> SHARE
       NikaQuickActions.LOCATION, NikaQuickActions.NFC, NikaValueActions.SETTING_NEXT, NikaValueActions.SETTING_PREV,
       NikaValueActions.VALUE_NEXT, NikaValueActions.VALUE_PREV, NikaValueActions.SLIDER_UP, NikaValueActions.SLIDER_DOWN -> PHONE
-      NikaV129Actions.TOUCH_LOCK -> PHONE
+      NikaV129Actions.TOUCH_LOCK, NikaReaderSwitch.ACTION -> PHONE
       com.google.android.accessibility.talkback.keyactions.NikaKeySets.WHICH, com.google.android.accessibility.talkback.keyactions.NikaKeySets.NEXT, com.google.android.accessibility.talkback.keyactions.NikaKeySets.NORMAL -> PHONE
       com.google.android.accessibility.talkback.plus.NikaLitePhoto.ACTION -> PHONE
       NikaDeleteActions.BACK, NikaDeleteActions.FWD, NikaDeleteActions.WORD_BACK, NikaDeleteActions.WORD_FWD -> TEXT

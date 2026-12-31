@@ -164,6 +164,7 @@ public class SoundAndVibrationFragment extends TalkbackBaseFragment {
   public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
     super.onCreatePreferences(savedInstanceState, rootKey);
     prefs = SharedPreferencesUtils.getSharedPreferences(getContext());
+    collapseCategories();
   }
 
   @Override
