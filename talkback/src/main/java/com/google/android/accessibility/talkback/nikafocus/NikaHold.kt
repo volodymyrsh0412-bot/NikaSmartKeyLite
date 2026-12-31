@@ -75,6 +75,13 @@ object NikaHold {
     }
   }
 
+  /** SmartKey 47 (Nika 866): this hold asked for an explanation in the settings, so it is spoken although the finger is still down. */
+  @JvmStatic
+  fun speakNow() {
+    moved = true
+    releaseNow("the hold asked for an explanation")
+  }
+
   private val release = Runnable {
     if (!touching) releaseNow("the finger is lifted")
   }

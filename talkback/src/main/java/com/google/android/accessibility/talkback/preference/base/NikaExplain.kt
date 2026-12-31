@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback.preference.base
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.preference.Preference
@@ -28,9 +29,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.nikafocus.NikaHold
 import com.google.android.accessibility.talkback.nikafocus.NikaQuickActions
 import com.google.android.accessibility.talkback.preference.PreferencesActivityUtils
 import com.google.android.accessibility.utils.FormFactorUtils
+import com.google.android.accessibility.utils.NikaDiag
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
 /**
@@ -56,25 +59,45 @@ object NikaExplain {
     if (FormFactorUtils.isAndroidWear()) return
     val rows = fragment.listView ?: return
     lists.add(rows)
+    val hold =
+      View.OnLongClickListener { v ->
+        val item = itemOf(rows, v)
+        if (item != null) say(v, item)
+        item != null
+      }
     rows.addOnChildAttachStateChangeListener(
       object : RecyclerView.OnChildAttachStateChangeListener {
-        override fun onChildViewAttachedToWindow(view: View) {
-          val item = itemOf(rows, view)
-          if (item != null && (view.isClickable || item is PreferenceCategory)) {
-            view.setOnLongClickListener { v ->
-              val now = itemOf(rows, v)
-              if (now != null) say(v, text(v.context, now))
-              now != null
-            }
-          } else {
-            view.setOnLongClickListener(null)
-            view.isLongClickable = false
-          }
-        }
+        override fun onChildViewAttachedToWindow(view: View) = prepare(rows, view, hold)
 
         override fun onChildViewDetachedFromWindow(view: View) {}
       }
     )
+    // Nika 866: a preference takes the hold away from its row each time the row is filled again (a section that was
+    // expanded, a changed switch), so it is given back after the layout and right before a touch gets to the row.
+    rows.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+      for (i in 0 until rows.childCount) prepare(rows, rows.getChildAt(i), hold)
+    }
+    rows.addOnItemTouchListener(
+      object : RecyclerView.SimpleOnItemTouchListener() {
+        override fun onInterceptTouchEvent(list: RecyclerView, e: MotionEvent): Boolean {
+          if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            list.findChildViewUnder(e.x, e.y)?.let { prepare(rows, it, hold) }
+          }
+          return false
+        }
+      }
+    )
+  }
+
+  private fun prepare(rows: RecyclerView, view: View, hold: View.OnLongClickListener) {
+    // While the list is being changed the item is not known yet; then the row stays as it is.
+    val item = itemOf(rows, view) ?: return
+    if (view.isClickable || item is PreferenceCategory) {
+      if (!view.isLongClickable) view.setOnLongClickListener(hold)
+    } else if (view.isLongClickable) {
+      view.setOnLongClickListener(null)
+      view.isLongClickable = false
+    }
   }
 
   /** Lists of other kinds (the order of the parts, voice profiles) keep their own hold. */
@@ -85,10 +108,14 @@ object NikaExplain {
     return if (at in 0 until adapter.itemCount) adapter.getItem(at) else null
   }
 
-  private fun say(view: View, text: String) {
+  private fun say(view: View, item: Preference) {
+    val text = text(view.context, item)
     // After the sound of the hold itself.
     view.postDelayed(
       {
+        NikaDiag.log("explain", "the hold reads about: " + (item.key ?: item.javaClass.simpleName))
+        // Nika 866: the finger is still on the screen, and for a held finger the speech is off (voice messages).
+        NikaHold.speakNow()
         val service = TalkBackService.getInstance()
         if (service != null && TalkBackService.isServiceActive()) NikaQuickActions.say(service, text)
         else PreferencesActivityUtils.announceText(text, view.context)
