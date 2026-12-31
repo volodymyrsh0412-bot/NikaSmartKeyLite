@@ -13,7 +13,6 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.Toast
 import androidx.preference.Preference
-import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.accessibility.talkback.R
@@ -50,7 +49,23 @@ class NikaSwitcherFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
     val c = context ?: return
     val screen: PreferenceGroup = preferenceScreen ?: return
     screen.removeAll()
-    if (NikaSwitcher.hasShortcut()) screen.addPreference(
+    // Nika 867: whether the permission is there, and how to use all this.
+    val may = NikaSwitcher.may(c)
+    val right =
+      row(getString(R.string.nika_867_perm), getString(if (may) R.string.nika_867_perm_yes else R.string.nika_867_perm_no)) {
+        tell(if (may) R.string.nika_867_perm_yes else R.string.nika_867_perm_no)
+      }
+    NikaExplain.tell(right, if (may) R.string.nika_867_perm_x else R.string.nika_867_perm_no)
+    screen.addPreference(right)
+    val how =
+      row(getString(R.string.nika_861_how), getString(R.string.nika_867_how_s)) {
+        // Read aloud at once; a touch of the screen stops it.
+        view?.let { v -> NikaExplain.read(v, getString(HOW)) }
+      }
+    NikaExplain.tell(how, HOW)
+    screen.addPreference(how)
+    val open = addSection(screen, "nika_867_c_sw_open", getString(R.string.nika_867_sw_open))
+    if (NikaSwitcher.hasShortcut()) open.addPreference(
       SwitchPreferenceCompat(c).apply {
         key = "nika_863_hold"
         isPersistent = false
@@ -68,9 +83,8 @@ class NikaSwitcherFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
         }
       }
     )
-    screen.addPreference(row(getString(R.string.nika_863_key), getString(KEYS.first { it.first == NikaSwitcher.chooseKey(c) }.second)) { chooseKey() })
-    val list = PreferenceCategory(c).apply { title = getString(R.string.nika_863_list) }
-    screen.addPreference(list)
+    open.addPreference(row(getString(R.string.nika_863_key), getString(KEYS.first { it.first == NikaSwitcher.chooseKey(c) }.second)) { chooseKey() })
+    val list = addSection(screen, "nika_867_c_sw_list", getString(R.string.nika_863_list))
     val mine = NikaSwitcher.list(c)
     mine.forEachIndexed { i, r -> list.addPreference(row(getString(R.string.nika_863_row, i + 1, r.name), getString(R.string.nika_863_row_s)) { open(i) }) }
     val rest = NikaSwitcher.installed(c).filter { r -> mine.none { it.id == r.id } }
@@ -98,13 +112,14 @@ class NikaSwitcherFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
         }
       }
     )
-    screen.addPreference(row(getString(R.string.nika_863_after), afterText(NikaSwitcher.backAfter(c))) { chooseAfter() })
+    open.addPreference(row(getString(R.string.nika_863_after), afterText(NikaSwitcher.backAfter(c))) { chooseAfter() })
     screen.addPreference(
       row(getString(R.string.nika_863_try), getString(R.string.nika_863_try_s)) {
         if (!NikaSwitcher.may(c)) tell(R.string.nika_862_need_usb)
         else NikaSwitcher.open(c) { tell(R.string.nika_863_not_started) }
       }
     )
+    collapseCategories()
   }
 
   private fun tell(text: Int) {
@@ -164,6 +179,7 @@ class NikaSwitcherFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
   }
 
   private companion object {
+    val HOW = R.string.nika_867_how
     val KEYS = listOf("down" to R.string.nika_863_key_down, "up" to R.string.nika_863_key_up, "any" to R.string.nika_863_key_any)
   }
 }

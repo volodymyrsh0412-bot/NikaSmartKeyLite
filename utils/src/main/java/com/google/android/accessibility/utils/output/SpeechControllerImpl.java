@@ -560,7 +560,10 @@ public class SpeechControllerImpl implements SpeechController {
     }
   }
 
-  @VisibleForTesting
+  public float getSpeechPitch() { // Nika 867
+    return speechPitch;
+  }
+
   public float getSpeechRate() {
     return speechRate;
   }

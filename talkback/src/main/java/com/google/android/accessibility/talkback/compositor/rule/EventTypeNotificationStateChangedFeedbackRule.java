@@ -115,8 +115,24 @@ public final class EventTypeNotificationStateChangedFeedbackRule {
                     StringBuilderUtils.optionalText(", role", Role.roleToString(role))));
           }
 
+          // Nika 867: one message, two notifications: the second one is not read.
+          if (!isToast
+              && ttsOutput != null
+              && !notificationCategory
+                  .toString()
+                  .equals(context.getString(R.string.notification_category_call))
+              && com.google.android.accessibility.talkback.macros.NikaTurn.twin(
+                  String.valueOf(eventOptions.eventObject.getPackageName()),
+                  ttsOutput.toString(),
+                  android.os.SystemClock.uptimeMillis())) {
+            com.google.android.accessibility.utils.NikaDiag.log(
+                "notif", "not read: the same as the one just before, " + eventOptions.eventObject.getPackageName());
+            ttsOutput = "";
+          }
+
           // Nika: the notifications may have their own voice and volume.
-          if (com.google.android.accessibility.talkback.macros.NikaSideVoice.speak(
+          // A short message (toast) answers what the person just did, so the main voice says it.
+          if (!isToast && com.google.android.accessibility.talkback.macros.NikaSideVoice.speak(
               context, "notif", ttsOutput == null ? "" : ttsOutput.toString(), false)) {
             ttsOutput = "";
           }

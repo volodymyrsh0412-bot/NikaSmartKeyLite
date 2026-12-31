@@ -221,6 +221,7 @@ class NikaSwitcherService : AccessibilityService() {
   private var after: Pair<String, () -> Unit>? = null
   private val down = HashSet<Int>()
   private val back = Runnable { cancel("nothing was chosen") }
+  private var cover: android.view.View? = null
 
   /** [id] null: everything off. */
   private class Item(val name: String, val id: ComponentName?)
@@ -276,6 +277,7 @@ class NikaSwitcherService : AccessibilityService() {
     }
     keys = NikaSwitcherKeys(NikaSwitcher.chooseKey(this), items.size, items.indexOfFirst { it.id != null && it.id in before })
     opened = true
+    coverScreen()
     val mine = NikaAutoStart.myComponent(this)
     if (mine in before) NikaAutoStart.userTurnedOff(this)
     NikaSwitcher.setSilent(this, true)
@@ -377,7 +379,46 @@ class NikaSwitcherService : AccessibilityService() {
     }
   }
 
+  /**
+   * Nika 867: from the moment when the old screen reader is off to the moment when the new one works, a touch would press what
+   * is under the finger. A clear window takes the touches; it goes away together with the switcher.
+   */
+  private fun coverScreen() {
+    if (cover != null) return
+    try {
+      val v = android.view.View(this)
+      v.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      v.setOnTouchListener { _, e ->
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) buzz()
+        true
+      }
+      val p =
+        android.view.WindowManager.LayoutParams(
+          android.view.WindowManager.LayoutParams.MATCH_PARENT,
+          android.view.WindowManager.LayoutParams.MATCH_PARENT,
+          android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+          android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+          android.graphics.PixelFormat.TRANSLUCENT,
+        )
+      getSystemService(android.view.WindowManager::class.java)?.addView(v, p)
+      cover = v
+    } catch (e: RuntimeException) {
+      NikaDiag.log("switcher", "the screen is not covered: " + e.javaClass.simpleName)
+    }
+  }
+
+  private fun uncoverScreen() {
+    val v = cover ?: return
+    cover = null
+    try {
+      getSystemService(android.view.WindowManager::class.java)?.removeViewImmediate(v)
+    } catch (e: RuntimeException) {
+      // it is gone already
+    }
+  }
+
   private fun leave() {
+    uncoverScreen()
     try {
       disableSelf()
     } catch (e: RuntimeException) {
@@ -493,6 +534,7 @@ class NikaSwitcherService : AccessibilityService() {
 
   /** Also when the phone turns the switcher off itself (both keys held again): what was on must come back. */
   override fun onDestroy() {
+    uncoverScreen()
     handler.removeCallbacksAndMessages(null)
     val on = pending ?: if (opened && !done) before else null
     pending = null

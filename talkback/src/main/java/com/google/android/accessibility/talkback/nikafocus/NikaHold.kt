@@ -113,6 +113,7 @@ object NikaHold {
         touching = true
         moved = false
         startAt = now
+        com.google.android.accessibility.talkback.macros.NikaSideVoice.person(s) // Nika 867
         eligible = lastWasTap && now - lastEndAt <= TAP_GAP_MS
         handler.postDelayed(check, DELAY_MS)
       }

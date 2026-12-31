@@ -70,6 +70,8 @@ internal object NikaSearchRows {
         )
       "NikaSwitcherFragment" ->
         intArrayOf(
+          R.string.nika_867_perm,
+          R.string.nika_861_how,
           R.string.nika_863_hold,
           R.string.nika_863_key,
           R.string.nika_863_list,
@@ -103,6 +105,7 @@ internal object NikaSearchRows {
         )
       "NikaSideVoiceFragment" ->
         intArrayOf(
+          R.string.nika_867_turn,
           R.string.nika_sv_engine,
           R.string.nika_sv_voice,
           R.string.nika_sv_volume,

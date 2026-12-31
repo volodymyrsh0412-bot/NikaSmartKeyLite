@@ -27,6 +27,8 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.macros.NikaSideVoice
+import com.google.android.accessibility.utils.SharedPreferencesUtils
+import com.google.android.accessibility.talkback.macros.NikaTurn
 
 /** Nika: own synthesizer, voice and volume for the notifications and for the talking clock. */
 class NikaSideVoiceFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) {
@@ -67,8 +69,23 @@ class NikaSideVoiceFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) 
     note.isPersistent = false
     note.isSelectable = false
     group.addPreference(note)
+    val modes = listOf(NikaTurn.WAIT to R.string.nika_867_wait, NikaTurn.LOW to R.string.nika_867_low, NikaTurn.BOTH to R.string.nika_867_both)
+    val now = modes.indexOfFirst { it.first == NikaTurn.mode(ctx) }.coerceAtLeast(0)
+    row(group, getString(R.string.nika_867_turn), getString(modes[now].second)) {
+      AlertDialog.Builder(requireActivity())
+        .setTitle(R.string.nika_867_turn)
+        .setSingleChoiceItems(modes.map { getString(it.second) }.toTypedArray(), now) { d, i ->
+          SharedPreferencesUtils.getSharedPreferences(ctx).edit().putString(NikaTurn.PREF, modes[i].first).apply()
+          d.dismiss()
+          rebuild()
+        }
+        .setNegativeButton(android.R.string.cancel, null)
+        .show()
+    }
+    NikaExplain.tell(group.getPreference(group.preferenceCount - 1), R.string.nika_867_turn_x)
     section(group, NikaSideVoice.NOTIF, R.string.nika_sv_notif)
     section(group, NikaSideVoice.CLOCK, R.string.nika_sv_clock)
+    collapseCategories()
   }
 
   private fun engineName(engine: String): String {
@@ -81,13 +98,9 @@ class NikaSideVoiceFragment : NikaKeysBaseFragment(R.xml.nika_list_preferences) 
     }
   }
 
-  private fun section(group: PreferenceGroup, src: String, title: Int) {
+  private fun section(screen: PreferenceGroup, src: String, title: Int) {
     val ctx = requireContext()
-    val head = Preference(group.context)
-    head.title = getString(title)
-    head.isPersistent = false
-    head.isSelectable = false
-    group.addPreference(head)
+    val group = addSection(screen, "nika_867_c_sv_$src", getString(title))
     row(group, getString(R.string.nika_sv_engine), engineName(NikaSideVoice.engine(ctx, src))) { chooseEngine(src) }
     row(group, getString(R.string.nika_sv_voice), NikaSideVoice.voice(ctx, src).ifEmpty { getString(R.string.nika_sv_default) }) {
       chooseVoice(src)

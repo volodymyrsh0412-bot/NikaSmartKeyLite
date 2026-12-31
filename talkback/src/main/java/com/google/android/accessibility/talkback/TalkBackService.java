@@ -1438,6 +1438,9 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (screenFocusRestorer != null) {
       screenFocusRestorer.onKeyEvent(keyEvent);
     }
+    if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
+      com.google.android.accessibility.talkback.macros.NikaSideVoice.person(this); // Nika 867
+    }
     boolean result = onKeyEventInternal(keyEvent);
 
     if (primesController != null) {

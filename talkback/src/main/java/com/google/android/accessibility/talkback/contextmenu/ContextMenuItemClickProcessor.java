@@ -155,11 +155,11 @@ public class ContextMenuItemClickProcessor {
           R.bool.pref_vibration_default);
     } else if (itemId == R.id.talkback_settings) {
       final Intent settingsIntent = createSettingsIntent();
-      service.startActivity(settingsIntent);
+      com.google.android.accessibility.talkback.nikafocus.NikaOpenPage.start(service, settingsIntent); // Nika 867
     } else if (itemId == R.id.tts_settings) {
       Intent intent = createSettingsIntent();
       intent.putExtra(FRAGMENT_NAME, TextToSpeechSettingsFragment.class.getName());
-      service.startActivity(intent);
+      com.google.android.accessibility.talkback.nikafocus.NikaOpenPage.start(service, intent); // Nika 867
     } else if (itemId == R.id.enable_dimming) {
       pipeline.returnFeedback(eventId, Feedback.dimScreen(DIM));
     } else if (itemId == R.id.disable_dimming) {
